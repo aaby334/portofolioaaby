@@ -1,0 +1,516 @@
+#!/usr/bin/env python3
+"""Render versi statis portofolioaaby dari kode PHP + export SQL asli.
+Tidak menyentuh tabel admins/ai_usage dan membuang setting sensitif.
+Jalankan: python3 tools/build.py
+"""
+import html, json, math, os, re, shutil, subprocess, sys
+from pathlib import Path
+from urllib.parse import urlparse, quote
+
+ROOT = Path.home() / "workspace"
+SRC = ROOT / "portofolioaaby/htdocs"
+SQL = ROOT / "portofolioaaby-db/if0_43181568_portofolioaaby4.sql"
+OUT = ROOT / "portofolioaaby-web"
+YEAR = 2026
+
+# ---------- parse SQL ----------
+def parse_values(s):
+    rows, i, n = [], 0, len(s)
+    while i < n:
+        while i < n and s[i] in " \t\r\n,": i += 1
+        if i >= n or s[i] == ";": break
+        assert s[i] == "(", s[i:i+40]
+        i += 1; row = []
+        while True:
+            while i < n and s[i] in " \t\r\n": i += 1
+            if s[i] == "'":
+                i += 1; buf = []
+                while i < n:
+                    c = s[i]
+                    if c == "\\":
+                        buf.append({"n":"\n","r":"\r","t":"\t","0":"\0","b":"\b","Z":"\x1a"}.get(s[i+1], s[i+1])); i += 2
+                    elif c == "'":
+                        if i+1 < n and s[i+1] == "'": buf.append("'"); i += 2
+                        else: i += 1; break
+                    else: buf.append(c); i += 1
+                row.append("".join(buf))
+            elif s.startswith("NULL", i): row.append(None); i += 4
+            else:
+                m = re.match(r"-?\d+(\.\d+)?", s[i:])
+                row.append(float(m.group()) if "." in m.group() else int(m.group())); i += len(m.group())
+            while i < n and s[i] in " \t\r\n": i += 1
+            if s[i] == ",": i += 1; continue
+            if s[i] == ")": i += 1; break
+            raise ValueError("unexpected " + s[i:i+30])
+        rows.append(row)
+    return rows
+
+sql = SQL.read_text(encoding="utf-8", errors="replace")
+tables = {}
+for m in re.finditer(r"INSERT INTO `(\w+)` \(([^)]*)\) VALUES\s*", sql):
+    if m.group(1) in ("admins", "ai_usage"):  # tidak pernah dimigrasi ke frontend
+        continue
+    cols = [c.strip(" `") for c in m.group(2).split(",")]
+    tables.setdefault(m.group(1), []).extend(dict(zip(cols, r)) for r in parse_values(sql[m.end():]))
+
+PUBLIC_SETTING_PREFIXES_SKIP = ("ai_key_", "ai_manual_", "ai_models_", "ai_")
+settings_all = {r["k"]: (r["v"] or "") for r in tables.get("settings", [])}
+settings = {k: v for k, v in settings_all.items()
+            if not k.startswith(PUBLIC_SETTING_PREFIXES_SKIP) and k != "google_client_id"}
+def S(k, d=""): return settings.get(k, d) or d
+
+works = sorted(tables.get("works", []), key=lambda w: (w["sort"], -w["id"]))
+projects = sorted([p for p in tables.get("projects", []) if p["visible"] == 1],
+                  key=lambda p: (p["sort"], -p["id"]))
+reviews_all = sorted(tables.get("reviews", []), key=lambda r: -r["id"])
+reviews = [r for r in reviews_all if r["approved"] == 1][:30]
+
+# ---------- helper ala PHP ----------
+def e(s): return html.escape("" if s is None else str(s), quote=True)
+def basename(p): return os.path.basename(str(p or ""))
+def folio_hex(c, fb=""):
+    c = str(c or "").strip()
+    m = re.match(r"^#?([0-9a-fA-F]{6})$", c)
+    if m: return "#" + m.group(1).lower()
+    m = re.match(r"^#?([0-9a-fA-F])([0-9a-fA-F])([0-9a-fA-F])$", c)
+    if m: return ("#" + "".join(x*2 for x in m.groups())).lower()
+    return fb
+def folio_darken(hexv, amt=0.18):
+    hexv = folio_hex(hexv, "#e9e5db"); f = 1 - amt
+    return "#%02x%02x%02x" % tuple(round(int(hexv[i:i+2], 16) * f) for i in (1, 3, 5))
+def thumb(file, w):
+    file = basename(file); orig = "uploads/" + file
+    if not file or not (SRC / orig).exists(): return orig
+    for x in ("webp", "jpg", "png"):
+        cand = f"uploads/t/{w}-{file}.{x}"
+        if (SRC / cand).exists(): return cand
+    return f"uploads/t/{w}-{file}.webp"  # akan dibuat build ini
+def two_tone(s):
+    p = str(s).strip().split(None, 1)
+    return "<span>%s</span>%s" % (e(p[0]), f" <em>{e(p[1])}</em>" if len(p) > 1 else "")
+
+php = (SRC / "index.php").read_text(encoding="utf-8")
+# ikon ic()
+icons = {}
+for m in re.finditer(r"'(\w+)' => '((?:[^'\\]|\\.)*)'", php.split("function ic")[1].split("function twoTone")[0]):
+    icons[m.group(1)] = m.group(2).replace("\\'", "'")
+def ic(n):
+    return ('<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" '
+            'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            + icons.get(n, "") + "</svg>")
+
+site, owner = S("site_name"), S("owner")
+photo = basename(S("owner_photo"))
+handle = S("id_handle", S("instagram")).lstrip("@")
+roles = [r.strip() for r in S("role_words").split(",") if r.strip()]
+skills = [r.strip() for r in S("skills").split(",") if r.strip()]
+id_role = S("id_role", roles[0] if roles else "Creative")
+status, loc = S("id_status", "SIAP MENERIMA PROYEK"), S("location", "Indonesia")
+accent = S("accent", "#ff2a2d")
+if not re.match(r"^#[0-9a-fA-F]{6}$", accent): accent = "#ff2a2d"
+if accent.lower() == "#7c5cff": accent = "#ff2a2d"
+wa = re.sub(r"\D", "", S("whatsapp")); ig = S("instagram").lstrip("@")
+tt = S("tiktok").lstrip("@"); tg = S("telegram").lstrip("@")
+banner = basename(S("contact_banner"))
+has_banner = bool(banner) and (SRC / "uploads" / banner).exists()
+banner_video = has_banner and banner.rsplit(".", 1)[-1].lower() in ("mp4", "webm")
+qris = basename(S("donate_qris")); has_qris = bool(qris) and (SRC / "uploads" / qris).exists()
+donate_title = S("donate_title", "Traktir kopi").strip() or "Traktir kopi"
+donate_sub = S("donate_subtitle", "Dukung admin dengan nominal berapa pun").strip() or "Dukung admin dengan nominal berapa pun"
+try: donate_methods = json.loads(S("donate_methods", "[]"))
+except Exception: donate_methods = []
+made_by = "@" + handle if handle else owner
+site_w = site.split(); half = math.ceil(len(site_w) / 2)
+wm1, wm2 = " ".join(site_w[:max(1, half)]), " ".join(site_w[max(1, half):])
+owner_w = owner.split()
+owner_last = owner_w.pop() if len(owner_w) > 1 else ""
+owner_first = " ".join(owner_w)
+host = "portofolioaaby.my.id"
+logo_f = basename(S("logo_image"))
+if logo_f and not (SRC / "uploads" / logo_f).exists(): logo_f = ""
+def logo_mark(cls="lg"):
+    if logo_f:
+        return f'<span class="{cls} has-img"><img src="uploads/{e(logo_f)}" alt="Logo {e(site)}"></span>'
+    t = S("logo_text").strip() or site[:1].upper()
+    return f'<span class="{cls}">{e(t)}</span>'
+
+albums = {}
+for w in works:
+    c = (w["category"] or "").strip() or "Lainnya"
+    albums.setdefault(c, {"n": 0, "imgs": [], "desc": "", "cols": []})
+    albums[c]["n"] += 1
+    if len(albums[c]["imgs"]) < 3:
+        albums[c]["imgs"].append(w["image"]); albums[c]["cols"].append(folio_hex(w.get("cover_color"), "#e9e5db"))
+    if not albums[c]["desc"] and (w["description"] or "").strip():
+        albums[c]["desc"] = w["description"].strip()
+
+TILT = [-16, 12, -8, 15, -13, 9, -18, 11, -6, 17, -12, 7]
+books = []
+for i, w in enumerate(works):
+    cover = folio_hex(w.get("cover_color"), "#e9e5db")
+    books.append({
+        "id": w["id"], "title": w["title"] or "",
+        "cat": (w["category"] or "").strip() or "Lainnya",
+        "desc": w["description"] or "",
+        "year": str(w["created"])[:4] if w["created"] else str(YEAR),
+        "sort": w["sort"], "img": "uploads/" + basename(w["image"]),
+        "t": {str(tw): thumb(w["image"], tw) for tw in (900, 300, 200, 160, 120)},
+        "cover": cover, "spine": folio_hex(w.get("spine_color"), folio_darken(cover, .18)),
+        "paper": folio_hex(w.get("paper_color"), "#fbf8f1"),
+        "tilt": TILT[i % 12], "seed": round(math.sin(i * 91.7) * .5 + .5, 4),
+    })
+cats = [{"name": n, "n": a["n"]} for n, a in albums.items()]
+layout = "grid" if S("layout_default", "orbit") == "grid" else "orbit"
+try: speed = float(S("orbit_speed", "1").replace(",", "."))
+except ValueError: speed = 1
+if speed < 0 or speed > 5: speed = 1
+FOLIO = {"owner": owner, "books": books, "cats": cats, "layout": layout, "speed": speed}
+n_works, n_albums = len(works), len(albums)
+h1, h2 = S("hero_l1", "Porto").strip(), S("hero_l2", "Folio").strip()
+hero_top = "Portofolio" if h1.lower() == "porto" and h2.lower() == "folio" else (h1 + " " + h2).strip()
+hero_bot = (S("tag_a", "Graphic") + " " + S("tag_b", "Designer")).strip()
+
+def phead(tag, title):
+    return (f'<header class="phead rv"><p class="eyebrow"><span>{e(owner)}</span><b>#{e(tag)}</b>'
+            f'<span>{YEAR}</span></p><h2 class="ptitle">{e(title)}<i>.</i></h2></header>')
+
+# badge skill: ekstrak SVG asli dari index.php
+def php_str_concat(expr):
+    return "".join(re.findall(r"'((?:[^'\\]|\\.)*)'", expr)).replace("\\'", "'")
+badge_src = php.split("function skillBadge")[1].split("function renderSkills")[0]
+adobe_vars = {}
+for m in re.finditer(r"\$(\w+) = ('(?:[^'\\]|\\.)*'(?:\s*\.\s*'(?:[^'\\]|\\.)*')*);", badge_src):
+    adobe_vars[m.group(1)] = php_str_concat(m.group(2))
+def adobe_box(bg, inner):
+    return (f'<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">'
+            f'<rect width="40" height="40" rx="9.5" fill="{bg}"/>{inner}</svg>')
+# petakan keyword -> (svg, bar, def) dari cabang return di PHP
+badge_map = []
+for m in re.finditer(r"strpos\(\$k, '([^']+)'\)[^{]*\{(.*?)\n    \}", badge_src, re.S):
+    kw, body = m.group(1), m.group(2)
+    bar = re.search(r"'bar' => '([^']+)'", body); dfn = re.search(r"'def' => (\d+)", body)
+    ab = re.search(r"\$adobeBox\('([^']+)', \$(\w+)\)", body)
+    lit = re.search(r"'svg' => ('(?:[^'\\]|\\.)*'(?:\s*\.\s*'(?:[^'\\]|\\.)*')*)", body)
+    if ab: svg = adobe_box(ab.group(1), adobe_vars.get(ab.group(2), ""))
+    elif lit: svg = php_str_concat(lit.group(1))
+    else: continue
+    badge_map.append((kw, svg, bar.group(1) if bar else "var(--accent)", int(dfn.group(1)) if dfn else 88))
+# cabang satu baris: if (...) return [ 'svg' => '...', ... ];
+for m in re.finditer(r"strpos\(\$k, '([^']+)'\)[^\n]*return \[\s*'svg' => ('(?:[^'\\]|\\.)*'),\s*'bar' => '([^']+)', 'def' => (\d+)", badge_src):
+    badge_map.append((m.group(1), php_str_concat(m.group(2)), m.group(3), int(m.group(4))))
+
+def skill_badge(name):
+    k = name.strip().lower()
+    for kw, svg, bar, dfn in badge_map:
+        if kw in k: return svg, bar, dfn
+    abbr = re.sub(r"[^a-zA-Z0-9]", "", name)[:2].upper() or "SK"
+    return (f'<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><rect width="40" height="40" '
+            f'rx="9.5" fill="var(--ink)"/><text x="20" y="25.5" text-anchor="middle" '
+            f'font-family="Inter Tight,Inter,sans-serif" font-weight="700" font-size="14.5" '
+            f'fill="var(--paper)">{e(abbr)}</text></svg>', "var(--accent)", 88)
+
+def render_skills():
+    if not skills: return ""
+    out = ['<div class="skills-grid">']
+    for raw in skills:
+        label, pct = raw, None
+        m = re.match(r"^(.*?)\s*[:=\-]\s*(\d{1,3})\s*%?$", raw)
+        if m: label, pct = m.group(1).strip(), max(5, min(100, int(m.group(2))))
+        svg, bar, dfn = skill_badge(label)
+        if pct is None: pct = dfn
+        out.append(f'<div class="sk-card rv" style="--pct:{pct}%;--skc:{e(bar)}">'
+                   f'<div class="sk-ico">{svg}</div><div class="sk-body">'
+                   f'<div class="sk-top"><b>{e(label)}</b><span>{pct}%</span></div>'
+                   f'<div class="sk-track" role="progressbar" aria-valuenow="{pct}" aria-valuemin="0" '
+                   f'aria-valuemax="100" aria-label="{e(label)} {pct}%"><i class="sk-fill"></i></div>'
+                   f'</div></div>')
+    out.append("</div>")
+    return "".join(out)
+
+def render_gallery():
+    if not books or not albums:
+        return '<div class="gf-empty"><p class="muted">Belum ada karya. Tambahkan lewat panel admin.</p></div>'
+    out = ['<div class="folders-stage" id="foldersStage"><div class="gf-grid gf-albums" id="gfAlbums">']
+    for ai, (cat, al) in enumerate(albums.items()):
+        alb = [b for b in books if b["cat"] == cat]
+        p1, p2, p3 = (alb + [None, None, None])[:3]
+        out.append(f'<article class="gf-item gf-album" data-album="{e(cat)}" data-total="{al["n"]}" '
+                   f'style="--delay:{min(ai*70,560)}ms" tabindex="0" role="button" '
+                   f'aria-label="Buka album {e(cat)} ({al["n"]} karya)"><div class="gf-folder">'
+                   f'<div class="gf-back" aria-hidden="true"><span class="gf-tab">{ai+1:02d}</span></div>'
+                   f'<div class="gf-stack is-fan">')
+        out.append(f'<div class="gf-poster fan-r"><img src="{e(p3["t"]["300"] or p3["img"])}" alt="" loading="lazy" decoding="async" draggable="false"></div>'
+                   if p3 else '<span class="gf-sheet s2" aria-hidden="true"></span>')
+        out.append(f'<div class="gf-poster fan-l"><img src="{e(p2["t"]["300"] or p2["img"])}" alt="" loading="lazy" decoding="async" draggable="false"></div>'
+                   if p2 else '<span class="gf-sheet s1" aria-hidden="true"></span>')
+        if p1:
+            out.append(f'<div class="gf-poster"><img src="{e(p1["t"]["900"] or p1["img"])}" alt="{e(cat)}" loading="lazy" decoding="async" draggable="false"></div>')
+        out.append(f'</div><div class="gf-front"><div class="gf-label">'
+                   f'<strong class="gf-title">{e(cat)}</strong><small class="gf-count">{al["n"]} desain</small>'
+                   f'</div></div></div></article>')
+    out.append('</div><div class="gf-open" id="gfAlbumView" hidden><div class="gf-open-bar">'
+               f'<button type="button" class="pill sm" id="gfBack">{ic("folder")}<span>Semua Album</span></button>'
+               '<div class="gf-open-meta"><strong id="gfAlbumTitle"></strong><small id="gfAlbumCount"></small></div></div>'
+               '<div class="gp-grid" id="gfPosters">')
+    for b in books:
+        img900, img300 = b["t"]["900"] or b["img"], b["t"]["300"] or b["t"]["900"] or b["img"]
+        out.append(f'<article class="gp-card" data-cat="{e(b["cat"])}" data-img="{e(b["img"])}" '
+                   f'data-title="{e(b["title"])}" data-desc="{e(b["desc"])}" data-year="{e(b["year"])}" '
+                   f'style="--c:{e(b["cover"])}" tabindex="0" role="button" aria-label="Lihat poster {e(b["title"])}">'
+                   f'<div class="gp-frame"><img src="{e(img900)}" srcset="{e(img300)} 300w, {e(img900)} 900w" '
+                   f'sizes="(max-width:759px) 46vw, 280px" alt="{e(b["title"])}" loading="lazy" decoding="async" draggable="false"></div>'
+                   f'<div class="gp-info"><b>{e(b["title"])}</b><small>{e(b["year"])}</small></div></article>')
+    out.append("</div></div></div>")
+    return "".join(out)
+
+def render_projects():
+    if not projects:
+        return '<p class="muted rv">Belum ada project. Tambahkan lewat panel admin.</p>'
+    out = ['<div class="pj-grid">']
+    for pj in projects:
+        pj_host = re.sub(r"^www\.", "", urlparse(pj["url"]).hostname or "")
+        pj_img = basename(pj["image"]); pj_has = bool(pj_img) and (SRC / "uploads" / pj_img).exists()
+        if pj_has:
+            shot = f'<img src="uploads/{e(pj_img)}" alt="{e(pj["title"])}" loading="lazy" decoding="async" draggable="false">'
+        else:
+            shot = (f'<img src="https://image.thum.io/get/width/1000/crop/700/noanimate/{e(pj["url"])}" '
+                    f'data-alt-src="https://s.wordpress.com/mshots/v1/{quote(pj["url"], safe="")}?w=1000&amp;h=700" '
+                    f'alt="Pratinjau {e(pj["title"])}" loading="lazy" decoding="async" draggable="false" class="pj-auto">')
+        desc = f'<p>{e(pj["description"])}</p>' if (pj["description"] or "").strip() else ""
+        out.append(f'<a class="pj-card rv" href="{e(pj["url"])}" target="_blank" rel="noopener">'
+                   f'<div class="pj-shot">{shot}<span class="pj-dom">{e(pj_host)}</span></div>'
+                   f'<div class="pj-info"><h3>{e(pj["title"])}</h3>{desc}'
+                   f'<span class="pj-go">Kunjungi situs <svg viewBox="0 0 24 24" width="15" height="15" fill="none" '
+                   f'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
+                   f'aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></div></a>')
+    out.append("</div>")
+    return "".join(out)
+
+def render_reviews():
+    if not reviews: return '<p class="muted">Belum ada ulasan. Jadilah yang pertama!</p>'
+    out = []
+    for r in reviews:
+        rating = int(r["rating"])
+        out.append(f'<div class="note rv"><div class="stars" aria-label="{rating} dari 5">'
+                   f'{"★"*rating}{"☆"*(5-rating)}</div><p>{e(r["message"]).replace(chr(10), "<br>")}</p>'
+                   f'<small>— {e(r["name"])}</small></div>')
+    return "".join(out)
+
+def render_donate():
+    if not has_qris and not donate_methods:
+        return '<p class="dm-empty">Metode donasi belum ditambahkan. Admin dapat mengaturnya di Pengaturan → Donasi / Traktir Kopi.</p>'
+    out = []
+    if has_qris:
+        ext = qris.rsplit(".", 1)[-1]
+        dl = re.sub(r"[^a-zA-Z0-9_-]", "", site) or "donasi"
+        out.append(f'<div class="dm-qris"><span class="dm-qris-lbl">Scan QRIS</span>'
+                   f'<img src="uploads/{e(qris)}" alt="QRIS {e(site)}">'
+                   f'<a class="pill sm" href="uploads/{e(qris)}" download="QRIS-{e(dl)}.{e(ext)}">Unduh QRIS</a></div>')
+    if donate_methods:
+        out.append('<div class="dm-list">')
+        for dm in donate_methods:
+            name, val, note = (str(dm.get(k) or "").strip() for k in ("name", "value", "note"))
+            if not name and not val: continue
+            is_url = bool(re.match(r"https?://", val, re.I))
+            shown = re.sub(r"https?://", "", val, flags=re.I) if is_url else val
+            out.append(f'<div class="dm-item"><div class="dm-info"><b>{e(name or "Donasi")}</b>')
+            if val: out.append(f'<span>{e(shown)}</span>')
+            if note: out.append(f'<small>{e(note)}</small>')
+            out.append("</div>")
+            if is_url: out.append(f'<a class="btn sm" target="_blank" rel="noopener" href="{e(val)}">Buka</a>')
+            elif val: out.append(f'<button type="button" class="pill sm js-copy" data-copy="{e(val)}">{ic("copy")}<span>Salin</span></button>')
+            out.append("</div>")
+        out.append("</div>")
+    return "".join(out)
+
+def render_socials():
+    rows = []
+    if tg: rows.append(f'<a class="ct-row" target="_blank" rel="noopener" href="https://t.me/{e(tg)}"><span class="ct-ic">{ic("tg")}</span><span class="ct-txt"><b>Telegram</b> · @{e(tg)}</span></a>')
+    if tt: rows.append(f'<a class="ct-row" target="_blank" rel="noopener" href="https://tiktok.com/@{e(tt)}"><span class="ct-ic">{ic("tt")}</span><span class="ct-txt"><b>TikTok</b> · @{e(tt)}</span></a>')
+    if ig: rows.append(f'<a class="ct-row" target="_blank" rel="noopener" href="https://instagram.com/{e(ig)}"><span class="ct-ic">{ic("ig")}</span><span class="ct-txt"><b>Instagram</b> · @{e(ig)}</span></a>')
+    if wa: rows.append(f'<a class="ct-row" target="_blank" rel="noopener" href="https://wa.me/{e(wa)}"><span class="ct-ic">{ic("wa")}</span><span class="ct-txt"><b>WhatsApp</b> · +{e(wa)}</span></a>')
+    if S("email"): rows.append(f'<a class="ct-row" href="mailto:{e(S("email"))}"><span class="ct-ic">{ic("contact")}</span><span class="ct-txt"><b>Email</b> · {e(S("email"))}</span></a>')
+    return "".join(rows)
+
+# ---------- rakit index.html dari template PHP ----------
+tpl = php[php.index("?><!doctype") + 2:]
+def sub_block(pattern, repl, s, flags=re.S):
+    s2, n = re.subn(pattern, lambda m: repl, s, count=1, flags=flags)
+    assert n == 1, pattern[:80]
+    return s2
+
+# blok-blok besar dulu
+tpl = sub_block(r"<\?php\s+\$musicSrc.*?\?>.*?<\?php endif; \?>", "", tpl)  # music_url kosong
+tpl = sub_block(r"<\?php if \(\$hasBanner && \$bannerIsVideo\): \?>.*?<\?php endif; \?>",
+    (f'<video src="uploads/{e(banner)}" poster="uploads/banner-poster.jpg" autoplay loop muted playsinline></video>'
+     if banner_video else
+     f'<img class="ct-live-img" src="uploads/{e(banner)}" alt="Banner {e(site)}">' if has_banner
+     else '<div class="ct-banner-fallback" aria-hidden="true"></div>'), tpl)
+tpl = sub_block(r"<div class=\"ct-list\">.*?</div>\s*</div>", f'<div class="ct-list">{render_socials()}</div>\n    </div>', tpl)
+def slice_replace(start, end, repl, s):
+    i=s.index(start); j=s.index(end, i)+len(end)
+    return s[:i]+repl+s[j:]
+tpl = slice_replace("<?php if (!$hasQris && !$donateMethods): ?>", "<?php endif; ?>\n  </div>",
+                    render_donate()+"\n  </div>", tpl)
+tpl = slice_replace("<?php if (!$projects): ?>", "<?php endif; ?>\n  </div>\n</section>",
+                    render_projects()+"\n  </div>\n</section>", tpl)
+tpl = slice_replace('<div class="rgrid">', "</div>\n    <form",
+                    f'<div class="rgrid">{render_reviews()}</div>\n    <form', tpl)
+tpl = sub_block(r"<\?php renderFolderGallery.*?\?>", render_gallery(), tpl)
+tpl = sub_block(r"<\?php renderSkills.*?\?>", render_skills(), tpl)
+tpl = sub_block(r"<\?php foreach \(\$navItems.*?\?>.*?<\?php endforeach; \?>",
+    "".join(f'<a class="nd-item" href="#/{"" if k=="home" else k}" data-nav="{k}">{ic(k)}<span>{e(l)}</span></a>'
+            for k, l in [("home","Home"),("project","Project"),("about","About"),("reviews","Reviews"),("contact","Contact")]), tpl)
+tpl = sub_block(r"<\?php foreach \(\$works as \$i => \$w\): \?>.*?<\?php endforeach; \?>",
+    "".join(f'<li><img src="{e(books[i]["t"]["300"])}" alt="{e(w["title"])}" loading="lazy"><b>{e(w["title"])}</b><small>{e(books[i]["cat"])}</small></li>'
+            for i, w in enumerate(works)), tpl)
+tpl = sub_block(r"<\?php for \(\$i = 0; \$i < 8; \$i\+\+\): \?>.*?<\?php endfor; \?>",
+    "".join(f'<span>{e(status.upper())}</span><span class="tl">{logo_mark("lg")}{e(site.upper())}</span><span>✦</span>'
+            for _ in range(8)), tpl)
+# kondisional kecil yang pasti benar/salah dengan data sekarang
+tpl = tpl.replace("<?php if ($works): ?>", "").replace("<?php if ($albums): ?>", "")
+tpl = re.sub(r"<\?php if \(!\$works\): \?>.*?<\?php endif; \?>", "", tpl, flags=re.S)
+tpl = tpl.replace("<?php if (logo_file() !== ''): ?>", "" if logo_f else "<!--")
+if not logo_f: tpl = tpl.replace("<?php endif; ?>", "-->", 1)
+tpl = tpl.replace("<?php if ($wm2 !== ''): ?>", "" if wm2 else "<!--")
+# foto/handle/nama belakang di ID card + avatar kontak
+tpl = sub_block(r"<\?php if \(\$photo\): \?>(.*?)<\?php else: \?>.*?<\?php endif; \?>",
+    (f'<img src="uploads/{e(photo)}" alt="{e(owner)}" draggable="false">' if photo
+     else f'<div class="ph0">{e(owner[:1])}</div>'), tpl)
+tpl = sub_block(r"<\?php if \(\$photo && is_file.*?\?>(.*?)<\?php else: \?>.*?<\?php endif; \?>",
+    (f'<img src="uploads/{e(photo)}" alt="{e(owner)}">' if photo and (SRC/"uploads"/photo).exists()
+     else f'<span>{e(owner[:1].upper())}</span>'), tpl)
+if handle:
+    tpl = tpl.replace("<?php if ($handle): ?>", "").replace("<?= e($handle) ?>", e(handle))
+    tpl = tpl.replace("<?php endif; ?>", "", 1)
+else:
+    tpl = re.sub(r"<\?php if \(\$handle\): \?>.*?<\?php endif; \?>", "", tpl, flags=re.S)
+tpl = tpl.replace("<?php if ($ownerLast): ?>", "" if owner_last else "<!--")
+
+simple = {
+    "<?= e($site) ?>": e(site), "<?= e(setting('tagline')) ?>": e(S("tagline")),
+    "<?= e($books[0]['t']['900']) ?>": e(books[0]["t"]["900"]) if books else "",
+    "<?= e($accent) ?>": e(accent), "<?= e(logo_file()) ?>": e(logo_f),
+    "<?= logo_mark('lg') ?>": logo_mark("lg"), "<?= logo_mark('logo') ?>": logo_mark("logo"),
+    "<?= e($wm1) ?>": e(wm1), "<?= e($wm2) ?>": e(wm2),
+    "<?= $nWorks ?>": str(n_works), "<?= $nAlbums ?>": str(n_albums),
+    "<?= e($owner) ?>": e(owner), "<?= e(setting('panel_tag', '#Portfolio')) ?>": e(S("panel_tag", "#Portfolio")),
+    "<?= e($heroTop) ?>": e(hero_top), "<?= e($heroBot) ?>": e(hero_bot),
+    "<?= e($status) ?>": e(status), "<?= e($idRole) ?>": e(id_role), "<?= e($loc) ?>": e(loc),
+    "<?= twoTone(setting('album_title', 'Hasil desain.')) ?>": two_tone(S("album_title", "Hasil desain.")),
+    "<?= twoTone(setting('about_title', 'Halo Semuanya!')) ?>": two_tone(S("about_title", "Halo Semuanya!")),
+    "<?= e(mb_strimwidth(setting('about'), 0, 220, '…')) ?>":
+        e(S("about")[:219] + "…" if len(S("about")) > 220 else S("about")),
+    "<?= e($madeBy) ?>": e(made_by),
+    "<?php phead('Project', 'Project'); ?>": phead("Project", "Project"),
+    "<?php phead('About', 'About'); ?>": phead("About", "About"),
+    "<?php phead('Reviews', 'Reviews'); ?>": phead("Reviews", "Reviews"),
+    "<?= e(setting('project_intro', 'Website dan proyek yang pernah saya kerjakan. Klik kartu untuk membuka situsnya.')) ?>":
+        e(S("project_intro", "Website dan proyek yang pernah saya kerjakan. Klik kartu untuk membuka situsnya.")),
+    "<?= nl2br(e(setting('about'))) ?>": e(S("about")).replace("\n", "<br>"),
+    "<?= e(str_repeat(mb_strtoupper($site) . ' ✦ ', 14)) ?>": e((site.upper() + " ✦ ") * 14),
+    "<?= $year ?>": str(YEAR), "<?= e($ownerFirst) ?>": e(owner_first),
+    "<?= e($ownerLast) ?>": e(owner_last), "<?= e($host) ?>": e(host),
+    "<?= $handle ? '@' . e($handle) : '' ?>": ("@" + e(handle)) if handle else "",
+    "<?= e(mb_strtoupper($site)) ?>": e(site.upper()),
+    "<?= e($donateTitle) ?>": e(donate_title), "<?= e($donateSub) ?>": e(donate_sub),
+}
+for k, v in simple.items(): tpl = tpl.replace(k, v)
+for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css")
+tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js")
+folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
+tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
+tpl = tpl.replace("<?= json_encode(ic('play'), JSON_HEX_TAG) ?>", json.dumps(ic("play")))
+tpl = tpl.replace("<?= json_encode(ic('pause'), JSON_HEX_TAG) ?>", json.dumps(ic("pause")))
+tpl = tpl.replace('<script src="assets/folio.js"></script>',
+                  '<script src="assets/config.js"></script>\n<script src="assets/appwrite.js"></script>\n'
+                  '<script src="assets/folio.js"></script>')
+tpl = tpl.replace('href="admin/"', 'href="admin.html"')
+tpl = tpl.replace("<?php endif; ?>", "")
+leftovers = re.findall(r"<\?.{0,80}", tpl)
+assert not leftovers, leftovers
+
+OUT.mkdir(parents=True, exist_ok=True)
+(OUT / "index.html").write_text(tpl, encoding="utf-8")
+
+# ---------- seed JSON ----------
+seed = {
+    "_meta": {"sumber": "export SQL InfinityFree 2026-12-26", "dibuat": "tools/build.py",
+              "catatan": "admins/ai_usage dan setting sensitif sengaja tidak dimasukkan"},
+    "settings": settings,
+    "projects": tables.get("projects", []),
+    "works": tables.get("works", []),
+    "reviews": reviews_all,
+    "messages": tables.get("messages", []),
+}
+(OUT / "data").mkdir(exist_ok=True)
+(OUT / "data/seed.json").write_text(json.dumps(seed, ensure_ascii=False, indent=1), encoding="utf-8")
+
+# ---------- aset & media ----------
+(OUT / "assets").mkdir(exist_ok=True)
+for f in ("folio.css", "admin.css"):
+    shutil.copy(SRC / "assets" / f, OUT / "assets" / f)
+folio_js = (SRC / "assets/folio.js").read_text(encoding="utf-8")
+folio_js = folio_js.replace(
+    "function send(fd) { return post('api.php', fd).catch(function () { return post('api.php?i=1', fd); }); }",
+    "function send(fd) { return window.FolioAppwrite.submitForm(fd); } // Appwrite (lihat assets/appwrite.js)")
+assert "api.php" not in folio_js
+(OUT / "assets/folio.js").write_text(folio_js, encoding="utf-8")
+
+used = set()
+for w in works: used.add(basename(w["image"]))
+for p in tables.get("projects", []):
+    if p["image"]: used.add(basename(p["image"]))
+for f in (photo, logo_f, qris):  # banner ditangani terpisah (dikompres)
+    if f: used.add(f)
+(OUT / "uploads/t").mkdir(parents=True, exist_ok=True)
+from PIL import Image
+manifest = []
+for f in sorted(used):
+    src = SRC / "uploads" / f
+    if not src.exists(): print("HILANG:", f); continue
+    dst = OUT / "uploads" / f
+    try:
+        im = Image.open(src); im.load()
+        if max(im.size) > 1600:
+            im.thumbnail((1600, 1600), Image.LANCZOS)
+        if f.lower().endswith((".jpg", ".jpeg")):
+            im.convert("RGB").save(dst, quality=84, optimize=True, progressive=True)
+        elif f.lower().endswith(".png"):
+            im.save(dst, optimize=True)
+        else:
+            shutil.copy(src, dst)
+    except Exception as ex:
+        print("gagal optimasi", f, ex); shutil.copy(src, dst)
+    manifest.append({"file": f, "bytes": dst.stat().st_size, "asal_bytes": src.stat().st_size})
+# thumbnail: salin yang ada, buat yang kurang
+for b in books:
+    for tw, rel in b["t"].items():
+        src, dst = SRC / rel, OUT / rel
+        if dst.exists(): continue
+        if src.exists(): shutil.copy(src, dst); continue
+        orig = SRC / b["img"]
+        im = Image.open(orig); im.load(); im.thumbnail((int(tw), int(tw) * 4), Image.LANCZOS)
+        if im.mode in ("RGBA", "LA", "P"): im = im.convert("RGBA")
+        im.save(dst, "WEBP", quality=80)
+# banner: kompres 720p + poster
+if banner_video:
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(SRC / "uploads" / banner),
+                    "-vf", "scale=-2:720", "-c:v", "libx264", "-crf", "30", "-preset", "medium",
+                    "-movflags", "+faststart", "-an", str(OUT / "uploads" / banner)], check=True)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "1", "-i", str(SRC / "uploads" / banner),
+                    "-frames:v", "1", "-vf", "scale=-2:720", "-q:v", "4",
+                    str(OUT / "uploads/banner-poster.jpg")], check=True)
+    manifest.append({"file": banner, "bytes": (OUT / "uploads" / banner).stat().st_size,
+                     "asal_bytes": (SRC / "uploads" / banner).stat().st_size})
+(OUT / "data/upload-manifest.json").write_text(
+    json.dumps({"bucket": "portofolioaaby", "files": manifest,
+                "thumbs": sorted(str(p.relative_to(OUT)) for p in (OUT / "uploads/t").glob("*"))},
+               ensure_ascii=False, indent=1), encoding="utf-8")
+
+print(f"works={len(works)} projects={len(projects)} reviews={len(reviews)}/{len(reviews_all)} "
+      f"settings={len(settings)}/{len(settings_all)} albums={n_albums}")
+print("uploads MB:", round(sum(m['bytes'] for m in manifest) / 1e6, 2),
+      "asal MB:", round(sum(m['asal_bytes'] for m in manifest) / 1e6, 2))
+print("index.html KB:", round((OUT / 'index.html').stat().st_size / 1024))

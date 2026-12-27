@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="id" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Admin — Aaby Graphic Designer</title>
+<meta name="robots" content="noindex,nofollow">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'auto')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .adm-sec{display:none}.adm-sec.on{display:block}
+  .adm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+  .adm-item img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:14px;background:var(--paper)}
+  .adm-item h3{margin:10px 0 2px;font-size:15px}.adm-item small{color:var(--mute)}
+  .adm-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .adm-form{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+  .adm-form .wide{grid-column:1/-1}
+  @media(max-width:640px){.adm-form{grid-template-columns:1fr}}
+  textarea.inp,input.inp,select.inp{width:100%}
+</style>
+</head>
+<body class="is-login">
+
+<!-- LOGIN -->
+<div class="login-stage" id="loginStage">
+  <div class="login-aura" aria-hidden="true"></div>
+  <form class="card login" id="loginForm">
+    <p class="eyebrow">Panel Admin</p>
+    <h1>Aaby Graphic Designer</h1>
+    <div class="alert e" id="loginAlert" hidden></div>
+    <label class="fld"><span>Email</span><input class="inp" type="email" name="email" required autocomplete="username"></label>
+    <label class="fld"><span>Password</span><input class="inp" type="password" name="password" required autocomplete="current-password"></label>
+    <button class="btn primary full" type="submit">Masuk</button>
+    <a class="back-site" href="index.html">← Kembali ke situs</a>
+    <p class="aw-hint" id="setupNote" hidden style="margin-top:14px;text-align:left">
+      Appwrite belum disambungkan (assets/config.js masih <code>enabled:false</code>).
+      Jalankan <code>tools/import-seed.mjs</code>, isi <code>databaseId</code>, lalu set
+      <code>enabled:true</code>. Di bawah ini pratinjau data seed (read-only).</p>
+  </form>
+</div>
+
+<!-- PANEL -->
+<div id="panel" hidden>
+  <div class="anav-wrap"><nav class="anav">
+    <span class="abrand"><span class="lg">A</span><b>Admin Portofolio</b></span>
+    <span class="aact">
+      <a class="apill" href="index.html">Lihat situs</a>
+      <button class="apill" id="logoutBtn" type="button">Keluar</button>
+    </span>
+  </nav></div>
+  <main class="wrap">
+    <div class="alert" id="panelAlert" hidden></div>
+    <div class="dash" id="dashStats"></div>
+
+    <div class="adm-row" role="tablist" style="margin-bottom:18px">
+      <button class="apill adm-tab" data-sec="works" type="button">Karya</button>
+      <button class="apill adm-tab" data-sec="projects" type="button">Project</button>
+      <button class="apill adm-tab" data-sec="reviews" type="button">Ulasan</button>
+      <button class="apill adm-tab" data-sec="messages" type="button">Pesan</button>
+      <button class="apill adm-tab" data-sec="settings" type="button">Pengaturan</button>
+    </div>
+
+    <section class="adm-sec" id="sec-works">
+      <div class="sec-head"><h2>Karya</h2></div>
+      <form class="card add-work" id="workForm">
+        <div class="aw-head"><h3 id="workFormTitle">Tambah karya</h3>
+          <span class="aw-hint">Gambar diupload ke bucket Appwrite “portofolioaaby”.</span></div>
+        <div class="adm-form">
+          <label class="fld"><span>Judul</span><input class="inp" name="title" required maxlength="150"></label>
+          <label class="fld"><span>Kategori</span><input class="inp" name="category" maxlength="120" list="catList"><datalist id="catList"></datalist></label>
+          <label class="fld wide"><span>Deskripsi</span><textarea class="inp" name="description" rows="3" maxlength="5000"></textarea></label>
+          <label class="fld"><span>Urutan (sort)</span><input class="inp" name="sort" type="number" value="0"></label>
+          <label class="fld"><span>Gambar</span><input class="inp" name="imageFile" type="file" accept="image/*"></label>
+          <label class="fld"><span>Warna cover</span><input class="inp" name="cover_color" type="color" value="#e9e5db"></label>
+          <label class="fld"><span>Warna spine</span><input class="inp" name="spine_color" type="color" value="#c9c2b2"></label>
+          <label class="fld"><span>Warna kertas</span><input class="inp" name="paper_color" type="color" value="#fbf8f1"></label>
+        </div>
+        <div class="aw-foot"><button class="btn primary" type="submit">Simpan karya</button>
+          <button class="btn ghost" type="button" id="workCancel" hidden>Batal edit</button>
+          <span class="upload-msg" id="workMsg"></span></div>
+      </form>
+      <div class="adm-grid" id="worksGrid"></div>
+    </section>
+
+    <section class="adm-sec" id="sec-projects">
+      <div class="sec-head"><h2>Project</h2></div>
+      <form class="card add-work" id="projectForm">
+        <div class="aw-head"><h3 id="projectFormTitle">Tambah project</h3></div>
+        <div class="adm-form">
+          <label class="fld"><span>Judul</span><input class="inp" name="title" required maxlength="150"></label>
+          <label class="fld"><span>URL</span><input class="inp" name="url" type="url" required maxlength="500"></label>
+          <label class="fld wide"><span>Deskripsi</span><textarea class="inp" name="description" rows="2" maxlength="5000"></textarea></label>
+          <label class="fld"><span>Urutan (sort)</span><input class="inp" name="sort" type="number" value="0"></label>
+          <label class="fld"><span>Gambar (opsional)</span><input class="inp" name="imageFile" type="file" accept="image/*"></label>
+          <label class="chk"><input type="checkbox" name="visible" checked> Tampil di situs</label>
+        </div>
+        <div class="aw-foot"><button class="btn primary" type="submit">Simpan project</button>
+          <button class="btn ghost" type="button" id="projectCancel" hidden>Batal edit</button>
+          <span class="upload-msg" id="projectMsg"></span></div>
+      </form>
+      <div class="adm-grid" id="projectsGrid"></div>
+    </section>
+
+    <section class="adm-sec" id="sec-reviews">
+      <div class="sec-head"><h2>Ulasan</h2></div>
+      <div class="adm-grid" id="reviewsGrid"></div>
+    </section>
+
+    <section class="adm-sec" id="sec-messages">
+      <div class="sec-head"><h2>Pesan masuk</h2></div>
+      <div class="adm-grid" id="messagesGrid"></div>
+    </section>
+
+    <section class="adm-sec" id="sec-settings">
+      <div class="sec-head"><h2>Pengaturan</h2></div>
+      <form class="card" id="settingsForm">
+        <div class="adm-form" id="settingsFields"></div>
+        <div class="aw-foot"><button class="btn primary" type="submit">Simpan pengaturan</button>
+          <span class="upload-msg" id="settingsMsg"></span></div>
+        <p class="aw-hint">Catatan: halaman publik dirender dari data seed statis. Perubahan di sini
+          tersimpan di Appwrite dan tampil di situs setelah build ulang (tools/build.py)
+          atau setelah live-data diaktifkan.</p>
+      </form>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/config.js"></script>
+<script src="assets/appwrite.js"></script>
+<script src="assets/media-map.js"></script>
+<script src="assets/admin-app.js"></script>
+</body>
+</html>
