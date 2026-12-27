@@ -198,7 +198,7 @@
     var start = svc ? promoStart(svc[1]) : '';
     var text = "Halo kak, saya mau order desain seperti karya '" + (it.title || 'ini') + "'" +
       (it.cat ? ' (folder ' + it.cat + ')' : '') + '.' +
-      (start ? ' Harga promo mulai ' + start + ' ya?' : '') +
+      (start ? ' Harga ' + ((F.promo && Date.now() < Date.parse(F.promo.end)) ? 'promo ' : '') + 'mulai ' + start + ' ya?' : '') +
       ' Mohon info Basic/Standard/Premium.';
     window.open('https://wa.me/' + wa + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
   }

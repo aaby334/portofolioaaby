@@ -6,7 +6,6 @@
 (function () {
   "use strict";
   var A = window.FolioAppwrite;
-  if (!A || !A.ready || !A.ready()) return;
   function $(s) { return document.querySelector(s); }
   function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
   function url(v) {
@@ -19,6 +18,110 @@
     var m = String(v || "").match(/\.([a-z0-9]+)$/i);
     return m ? m[1].toLowerCase() : "";
   }
+
+  /* ---------- promo + countdown + harga ----------
+     price_list = harga NORMAL. Promo aktif selama now < promo_end:
+     harga tampil coret normal + promo, countdown jalan tiap detik.
+     Lewat promo_end: countdown hilang, harga otomatis kembali normal
+     (tanpa coret), teks WA ikut normal. Semua dari setting admin. */
+  var promo = { text: "Promo Spesial 2027", end: "2027-01-31T23:59:59+07:00", design: 40, web: 30 };
+  if (window.FOLIO && window.FOLIO.promo) {
+    var fp = window.FOLIO.promo;
+    if (fp.text) promo.text = fp.text;
+    if (fp.end) promo.end = fp.end;
+    if (fp.design != null) promo.design = +fp.design || 0;
+    if (fp.web != null) promo.web = +fp.web || 0;
+  }
+  var normalServices = (window.FOLIO && Array.isArray(window.FOLIO.services))
+    ? window.FOLIO.services.slice() : [];
+  function promoEndMs() { var t = Date.parse(promo.end); return isNaN(t) ? 0 : t; }
+  function promoActive() {
+    var t = String(promo.text || "").trim();
+    return !!t && t !== "-" && t.toLowerCase() !== "off" && Date.now() < promoEndMs();
+  }
+  function rp(n) { return "Rp" + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+  function pctFor(name) { return /website/i.test(name || "") ? promo.web : promo.design; }
+  function normalOf(price) {
+    var m = String(price || "").match(/^~([^~]+)~/);
+    return (m ? m[1] : String(price || "")).trim();
+  }
+  function displayPrice(name, price) {
+    var normal = normalOf(price);
+    if (!promoActive() || !normal) return normal;
+    var pct = pctFor(name);
+    var nums = (normal.match(/[\d.]+/g) || []).map(function (x) { return +x.replace(/\./g, ""); });
+    if (!pct || !nums.length) return normal;
+    var disc = nums.map(function (n) { return rp(n * (100 - pct) / 100); });
+    return "~" + normal + "~ " + disc[0] + (disc[1] ? "\u2013" + disc[1].slice(2) : "");
+  }
+  function endLabel() {
+    try {
+      return new Date(promoEndMs()).toLocaleDateString("id-ID",
+        { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
+    } catch (e) { return ""; }
+  }
+  function applyPrices() {
+    var svc = {};
+    normalServices.forEach(function (r) { if (r[0]) svc[String(r[0]).toLowerCase()] = r; });
+    $$("[data-service]").forEach(function (el) {
+      var r = svc[String(el.getAttribute("data-service") || "").toLowerCase()];
+      if (!r) return;
+      var pr = el.querySelector(".pl-price");
+      if (pr) {
+        var esc = document.createElement("div");
+        esc.textContent = displayPrice(r[0], r[1]) || "Tanya harga";
+        var mm = esc.innerHTML.match(/^~([^~]+)~\s*(.*)$/);
+        pr.innerHTML = mm ? "<s>" + mm[1] + "</s><span class=\"pl-promo\">" + mm[2] + "</span>"
+                          : "<span class=\"pl-promo\">" + esc.innerHTML + "</span>";
+      }
+      var nt = el.querySelector(".pl-note");
+      if (nt) {
+        var base = String(r[3] || "").replace(/\s*\u00b7[^\u00b7]*\u2212\d+%[^\u00b7]*$/, "");
+        nt.textContent = promoActive() && pctFor(r[0])
+          ? base + " \u00b7 " + promo.text + " \u2212" + pctFor(r[0]) + "% s.d. " + endLabel()
+          : base;
+      }
+    });
+    /* harga untuk tombol Order Sekarang (WA) ikut promo/normal */
+    if (window.FOLIO) {
+      window.FOLIO.promo = promo;
+      window.FOLIO.services = normalServices.map(function (r) {
+        return [r[0], displayPrice(r[0], r[1]), r[2] || "", r[3] || ""];
+      });
+    }
+    /* header folder yang sedang dibuka ikut segar */
+    var openPrice = $("#gfAlbumPrice"), openTitle = $("#gfAlbumTitle");
+    if (openPrice && openTitle && openTitle.textContent) {
+      var src = null;
+      $$(".gf-album").forEach(function (el) {
+        if (el.getAttribute("data-album") === openTitle.textContent) src = el.querySelector(".gf-price");
+      });
+      if (src) openPrice.innerHTML = src.innerHTML;
+    }
+  }
+  var wasActive = null;
+  function tickCountdown() {
+    var box = $("#promoCountdown"), time = $("#promoCountdownTime");
+    var active = promoActive();
+    if (box) {
+      box.hidden = !active;
+      if (active) {
+        var title = box.querySelector(".pc-title"), sub = box.querySelector(".pc-sub");
+        if (title) title.textContent = promo.text + " berakhir dalam";
+        if (sub) sub.textContent = "Desain \u2212" + promo.design + "% \u00b7 Website \u2212" +
+          promo.web + "% \u00b7 s.d. " + endLabel();
+        var left = Math.max(0, Math.floor((promoEndMs() - Date.now()) / 1000));
+        var d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600),
+            m = Math.floor(left % 3600 / 60), sec = left % 60;
+        if (time) time.textContent = d + " hari " + h + " jam " + m + " menit " + sec + " detik";
+      }
+    }
+    if (wasActive !== active) { wasActive = active; applyPrices(); }
+  }
+  tickCountdown();
+  setInterval(tickCountdown, 1000);
+
+  if (!A || !A.ready || !A.ready()) return;
   A.list("settings", ["limit(200)"]).then(function (rows) {
     var m = {};
     (rows || []).forEach(function (r) { m[r.k] = r.v; });
@@ -39,42 +142,23 @@
       }
     }
 
-    /* harga jasa di folder/kartu karya: "Nama | Harga | Estimasi | Keterangan" */
+    /* promo + harga normal dari admin: hitung ulang tampilan live */
+    if (has("promo_text")) promo.text = String(m.promo_text || "");
+    if (has("promo_end") && String(m.promo_end || "").trim()) promo.end = String(m.promo_end).trim();
+    if (has("promo_design_percent")) promo.design = parseInt(m.promo_design_percent, 10) || 0;
+    if (has("promo_web_percent")) promo.web = parseInt(m.promo_web_percent, 10) || 0;
     if (has("price_list") && String(m.price_list || "").trim()) {
-      var svc = {};
+      var rows = [];
       String(m.price_list).split(/\r?\n/).forEach(function (line) {
         var p = line.split("|").map(function (x) { return x.trim(); });
-        if (p[0]) svc[p[0].toLowerCase()] = p;
+        if (p[0]) rows.push([p[0], normalOf(p[1] || ""), p[2] || "", p[3] || ""]);
       });
-      $$("[data-service]").forEach(function (el) {
-        var p = svc[String(el.getAttribute("data-service") || "").toLowerCase()];
-        if (!p) return;
-        var pr = el.querySelector(".pl-price");
-        if (pr) { /* "~normal~ promo" -> coret + promo, teks di-escape dulu */
-          var esc = document.createElement("div");
-          esc.textContent = p[1] || "Tanya harga";
-          var mm = esc.innerHTML.match(/^~([^~]+)~\s*(.*)$/);
-          pr.innerHTML = mm ? "<s>" + mm[1] + "</s><span class=\"pl-promo\">" + mm[2] + "</span>"
-                            : "<span class=\"pl-promo\">" + esc.innerHTML + "</span>";
-        }
-        var nt = el.querySelector(".pl-note");
-        if (nt && p[3]) nt.textContent = p[3];
-      });
+      if (rows.length) normalServices = rows;
     }
-
-    /* nomor WA + harga live untuk tombol Order Sekarang di lightbox */
-    if (window.FOLIO) {
-      if (has("whatsapp") && String(m.whatsapp || "").replace(/\D/g, ""))
-        window.FOLIO.wa = String(m.whatsapp).replace(/\D/g, "");
-      if (has("price_list") && String(m.price_list || "").trim()) {
-        var rows = [];
-        String(m.price_list).split(/\r?\n/).forEach(function (line) {
-          var p = line.split("|").map(function (x) { return x.trim(); });
-          if (p[0]) rows.push([p[0], p[1] || "", p[2] || "", p[3] || ""]);
-        });
-        if (rows.length) window.FOLIO.services = rows;
-      }
-    }
+    if (window.FOLIO && has("whatsapp") && String(m.whatsapp || "").replace(/\D/g, ""))
+      window.FOLIO.wa = String(m.whatsapp).replace(/\D/g, "");
+    wasActive = null; /* paksa applyPrices dengan setting terbaru */
+    tickCountdown();
 
     /* teks estimasi di marquee berjalan */
     if (has("eta_text")) {

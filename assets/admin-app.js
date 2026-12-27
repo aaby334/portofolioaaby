@@ -398,7 +398,11 @@
       ["about_title", "Judul bagian Tentang (mis. Halo Semuanya!)"],
       ["project_intro", "Teks pengantar halaman Project", "area"],
       ["order_status", "Badge status order di hero (mis. Open order; isi - untuk menyembunyikan)"],
-      ["price_list", "Harga jasa (tampil di folder karya), satu jasa per baris: Nama | ~Harga normal~ Harga promo | Estimasi | Catatan (mis. Poster Film | ~Rp20.000–60.000~ Rp12.000–36.000 | 1-5 hari | Basic/Standard/Premium · promo 10 klien pertama −40%)", "area"],
+      ["price_list", "Harga NORMAL jasa (tampil di folder karya; promo dihitung otomatis), satu jasa per baris: Nama | Harga normal | Estimasi | Catatan (mis. Poster Film | Rp35.000-100.000 | 1-5 hari | Basic/Standard/Premium)", "area"],
+      ["promo_text", "Teks promo di atas Album Karya (mis. Promo Spesial 2027; isi - untuk mematikan promo)"],
+      ["promo_end", "Promo berakhir (format 2027-01-31T23:59:59+07:00); lewat tanggal ini countdown hilang & harga otomatis kembali normal"],
+      ["promo_design_percent", "Diskon promo desain % (mis. 40)"],
+      ["promo_web_percent", "Diskon promo website % (mis. 30)"],
       ["eta_text", "Teks estimasi pengerjaan di teks berjalan (mis. Estimasi pengerjaan 1-3 hari)"],
       ["role_words", "Kata peran / role (pisahkan koma)"]]],
     ["Tentang & Skill (Logo + Persentase)", [
