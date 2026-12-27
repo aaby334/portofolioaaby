@@ -53,23 +53,30 @@
  "projects": [
   {
    "id": 1,
-   "title": "Website Sekolah SMK Nergeri 1 Rambutan",
+   "title": "Website Sekolah SMK Negeri 1 Rambutan",
    "url": "https://smkn1rambutan.my.id",
-   "description": "",
-   "image": null,
+   "description": "Website resmi sekolah dengan info profil, akademik, dokumentasi, dan PPDB online.",
+   "image": "appwrite:6b30ad5fd29a040e43d4",
    "sort": 0,
-   "visible": 1,
-   "created": "2026-12-17 11:30:02"
+   "visible": 1
   },
   {
    "id": 2,
    "title": "Activation Alight Motion Pro",
    "url": "https://abeecloud.vercel.app",
-   "description": "",
-   "image": null,
+   "description": "Aktivasi Alight Motion Premium lewat magic link, tanpa ribet pakai password.",
+   "image": "appwrite:6b30ad5f26dcbf56ce8e",
    "sort": 2,
-   "visible": 1,
-   "created": "2026-12-17 11:34:56"
+   "visible": 1
+  },
+  {
+   "id": 0,
+   "title": "Aaby Ai Tool",
+   "url": "https://aaby-aitool.vercel.app",
+   "description": "Tool AI buat generate prompt dari foto, hasilnya tetap mirip wajah aslinya. Tinggal unggah foto, prompt siap tempel langsung jadi.",
+   "image": "appwrite:6b30ad5e47facb1ee906",
+   "sort": 1,
+   "visible": 1
   }
  ],
  "works": [

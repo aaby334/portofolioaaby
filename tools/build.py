@@ -62,6 +62,26 @@ def S(k, d=""): return settings.get(k, d) or d
 works = sorted(tables.get("works", []), key=lambda w: (w["sort"], -w["id"]))
 projects = sorted([p for p in tables.get("projects", []) if p["visible"] == 1],
                   key=lambda p: (p["sort"], -p["id"]))
+# Project dikelola lewat panel admin (Appwrite): ambil baris terbaru saat build
+# supaya edit admin tampil setelah rebuild. Gagal jaringan -> pakai data SQL.
+try:
+    import urllib.request as _uq
+    _req = _uq.Request(
+        "https://tor.cloud.appwrite.io/v1/tablesdb/6b30733b00301ea4a69d/tables/projects/rows",
+        headers={"X-Appwrite-Project": "6b30710500153c579f77"})
+    with _uq.urlopen(_req, timeout=30) as _r:
+        _rows = json.loads(_r.read().decode())["rows"]
+    _norm = [{"id": r.get("legacy_id") or 0, "title": r["title"], "url": r["url"],
+              "description": r.get("description") or "", "image": r.get("image") or "",
+              "sort": r.get("sort") or 0, "visible": 1 if r.get("visible") else 0}
+             for r in _rows]
+    if _norm:
+        tables["projects"] = _norm
+        projects = sorted([p for p in _norm if p["visible"] == 1],
+                          key=lambda p: (p["sort"], -p["id"]))
+        print(f"projects dari Appwrite: {len(projects)} tampil")
+except Exception as _ex:
+    print("projects Appwrite gagal, pakai SQL:", _ex)
 reviews_all = sorted(tables.get("reviews", []), key=lambda r: -r["id"])
 reviews = [r for r in reviews_all if r["approved"] == 1][:30]
 
@@ -269,20 +289,25 @@ def render_projects():
     out = ['<div class="pj-grid">']
     for pj in projects:
         pj_host = re.sub(r"^www\.", "", urlparse(pj["url"]).hostname or "")
-        pj_img = basename(pj["image"]); pj_has = bool(pj_img) and (SRC / "uploads" / pj_img).exists()
-        if pj_has:
-            shot = f'<img src="uploads/{e(pj_img)}" alt="{e(pj["title"])}" loading="lazy" decoding="async" draggable="false">'
+        pj_raw = str(pj["image"] or "")
+        if pj_raw.startswith("appwrite:"):
+            pj_src = ("https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c"
+                      f"/files/{e(pj_raw[9:].split('.')[0])}/view?project=6b30710500153c579f77")
+            shot = f'<img src="{pj_src}" alt="Pratinjau {e(pj["title"])}" loading="lazy" decoding="async" draggable="false">'
+        elif pj_raw.startswith(("http://", "https://")):
+            shot = f'<img src="{e(pj_raw)}" alt="Pratinjau {e(pj["title"])}" loading="lazy" decoding="async" draggable="false">'
+        elif pj_raw and (SRC / "uploads" / basename(pj_raw)).exists():
+            shot = f'<img src="uploads/{e(basename(pj_raw))}" alt="{e(pj["title"])}" loading="lazy" decoding="async" draggable="false">'
         else:
-            shot = (f'<img src="https://image.thum.io/get/width/1000/crop/700/noanimate/{e(pj["url"])}" '
-                    f'data-alt-src="https://s.wordpress.com/mshots/v1/{quote(pj["url"], safe="")}?w=1000&amp;h=700" '
+            # cadangan: screenshot desktop utuh 1440x1080 (rasio sama dengan kartu)
+            shot = (f'<img src="https://image.thum.io/get/width/1440/crop/1080/noanimate/{e(pj["url"])}" '
                     f'alt="Pratinjau {e(pj["title"])}" loading="lazy" decoding="async" draggable="false" class="pj-auto">')
         desc = f'<p>{e(pj["description"])}</p>' if (pj["description"] or "").strip() else ""
         out.append(f'<a class="pj-card rv" href="{e(pj["url"])}" target="_blank" rel="noopener">'
-                   f'<div class="pj-shot">{shot}<span class="pj-dom">{e(pj_host)}</span></div>'
-                   f'<div class="pj-info"><h3>{e(pj["title"])}</h3>{desc}'
-                   f'<span class="pj-go">Kunjungi situs <svg viewBox="0 0 24 24" width="15" height="15" fill="none" '
-                   f'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
-                   f'aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></div></a>')
+                   f'<div class="pj-shot">{shot}</div>'
+                   f'<div class="pj-info"><h3>{e(pj["title"])}</h3>'
+                   f'<span class="pj-host">{e(pj_host)}</span>{desc}'
+                   f'<span class="pj-go">Kunjungi situs</span></div></a>')
     out.append("</div>")
     return "".join(out)
 
@@ -417,7 +442,7 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227f")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227g")
 tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js")
 folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
@@ -461,9 +486,15 @@ if qris:
                       f'<img data-setting="donate_qris" src="uploads/{e(qris)}"')
 tpl = tpl.replace('<script src="assets/folio.js"></script>',
                   '<script src="assets/folio.js"></script>\n'
-                  '<script src="assets/settings-live.js"></script>')
+                  '<script src="assets/settings-live.js?v=20261227e"></script>')
 leftovers = re.findall(r"<\?.{0,80}", tpl)
 assert not leftovers, leftovers
+
+# media dari Appwrite Storage: ganti path uploads/ lokal memakai media-map
+_mm = (OUT / "assets/media-map.js").read_text(encoding="utf-8")
+for _k, _v in sorted(re.findall(r'"(uploads/[^"]+)":\s*"(https://[^"]+)"', _mm),
+                     key=lambda kv: -len(kv[0])):
+    tpl = tpl.replace(_k, _v)
 
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "index.html").write_text(tpl, encoding="utf-8")
@@ -496,7 +527,8 @@ assert "api.php" not in folio_js
 used = set()
 for w in works: used.add(basename(w["image"]))
 for p in tables.get("projects", []):
-    if p["image"]: used.add(basename(p["image"]))
+    if p["image"] and not str(p["image"]).startswith(("appwrite:", "http://", "https://")):
+        used.add(basename(p["image"]))
 for f in (photo, logo_f, qris):  # banner ditangani terpisah (dikompres)
     if f: used.add(f)
 (OUT / "uploads/t").mkdir(parents=True, exist_ok=True)
