@@ -219,10 +219,34 @@ for m in re.finditer(r"strpos\(\$k, '([^']+)'\)[^{]*\{(.*?)\n    \}", badge_src,
 for m in re.finditer(r"strpos\(\$k, '([^']+)'\)[^\n]*return \[\s*'svg' => ('(?:[^'\\]|\\.)*'),\s*'bar' => '([^']+)', 'def' => (\d+)", badge_src):
     badge_map.append((m.group(1), php_str_concat(m.group(2)), m.group(3), int(m.group(4))))
 
+# ikon aplikasi ASLI (bukan gambar tiruan): file di bucket Appwrite portofolioaaby.
+# Photoshop/Alight Motion/CapCut/Muse = ikon aplikasi resmi (App Store),
+# Illustrator = ikon produk resmi Adobe (SVG), CorelDRAW = ikon produk resmi coreldraw.com.
+# Skill AI memakai ikon Muse sesuai permintaan pengguna.
+REAL_SKILL_ICONS = [
+    ("photoshop", "6b30b06f2d5eac37adf3"),
+    ("illustrator", "6b30b06fe212585eca6f"),
+    ("corel", "6b30b070c9463ff75c41"),
+    ("alight", "6b30b071b16bc13a8397"),
+    ("capcut", "6b30b0723d30475fdca3"),
+    ("muse", "6b30b07331a0d0ec47d7"),
+    ("ai agent", "6b30b07331a0d0ec47d7"),
+    ("agent ai", "6b30b07331a0d0ec47d7"),
+]
 def skill_badge(name):
     k = name.strip().lower()
-    for kw, svg, bar, dfn in badge_map:
-        if kw in k: return svg, bar, dfn
+    bar = dfn = None
+    for kw, svg, b, d in badge_map:
+        if kw in k: bar, dfn = b, d; break
+    for kw, fid in REAL_SKILL_ICONS:
+        if kw in k:
+            src = ("https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c"
+                   f"/files/{fid}/view?project=6b30710500153c579f77")
+            img = (f'<img src="{src}" alt="Ikon {e(name.strip())}" width="42" height="42" '
+                   f'loading="lazy" decoding="async" draggable="false">')
+            return img, bar or "var(--accent)", dfn if dfn is not None else 88
+    for kw, svg, b, d in badge_map:
+        if kw in k: return svg, b, d
     abbr = re.sub(r"[^a-zA-Z0-9]", "", name)[:2].upper() or "SK"
     return (f'<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><rect width="40" height="40" '
             f'rx="9.5" fill="var(--ink)"/><text x="20" y="25.5" text-anchor="middle" '
@@ -442,7 +466,7 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227g")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227h")
 tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js")
 folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
@@ -487,6 +511,13 @@ if qris:
 tpl = tpl.replace('<script src="assets/folio.js"></script>',
                   '<script src="assets/folio.js"></script>\n'
                   '<script src="assets/settings-live.js?v=20261227e"></script>')
+if wa:
+    wa_text = quote("Halo kak, saya mau order desain")
+    wa_btn = (f'<a class="wa-float" href="https://wa.me/{wa}?text={wa_text}" target="_blank" '
+              f'rel="noopener" aria-label="Order via WhatsApp">'
+              f'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">'
+              f'<path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg><span>Order via WhatsApp</span></a>')
+    tpl = tpl.replace("</body>", wa_btn + "\n</body>", 1)
 leftovers = re.findall(r"<\?.{0,80}", tpl)
 assert not leftovers, leftovers
 
