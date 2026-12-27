@@ -805,7 +805,7 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 /* loading saat klik kartu Project */
 .pj-load{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transition:opacity .25s ease}
 .pj-load.on{opacity:1}
-.pj-load .spin{width:46px;height:46px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:pj-spin .8s linear infinite}
+.pj-load .spin{width:56px;height:56px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:pj-spin .8s linear infinite}
 @keyframes pj-spin{to{transform:rotate(360deg)}}
 @media(min-width:1000px){.pj-load .spin{width:64px;height:64px;border-width:5px}}
 @media(prefers-reduced-motion:reduce){.pj-load .spin{animation:none}.pj-load{transition:none}}
