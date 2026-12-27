@@ -8,7 +8,7 @@
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'auto')}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/admin.css">
+<link rel="stylesheet" href="assets/admin.css?v=20261227c">
 <style>.adm-sec{display:none}.adm-sec.on{display:block}</style>
 </head>
 <body class="is-login">
@@ -28,7 +28,7 @@
     <h1>Masuk ke Aaby Graphic Designer</h1>
     <div class="alert e" id="loginAlert" role="alert" hidden></div>
     <label class="fld" for="l_email"><span>Email</span><input id="l_email" name="email" type="email" autocomplete="username" placeholder="Email" required autofocus></label>
-    <label class="fld" for="l_pass"><span>Password</span><input id="l_pass" name="password" type="password" autocomplete="current-password" placeholder="Password" required></label>
+    <label class="fld" for="l_pass"><span>Password</span><span class="pw-wrap"><input id="l_pass" name="password" type="password" autocomplete="current-password" placeholder="Password" required><button type="button" class="pw-eye" id="pwToggle" aria-label="Lihat kata sandi" aria-pressed="false" title="Lihat kata sandi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
     <button class="btn primary full" type="submit">Masuk ke Dashboard</button>
     <a class="back-site" href="index.html">Kembali ke situs publik</a>
     <p class="aw-hint" id="setupNote" hidden style="margin-top:14px;text-align:left">
@@ -281,9 +281,9 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/config.js"></script>
-<script src="assets/appwrite.js"></script>
-<script src="assets/media-map.js"></script>
-<script src="assets/admin-app.js"></script>
+<script src="assets/config.js?v=20261227c"></script>
+<script src="assets/appwrite.js?v=20261227c"></script>
+<script src="assets/media-map.js?v=20261227c"></script>
+<script src="assets/admin-app.js?v=20261227c"></script>
 </body>
 </html>

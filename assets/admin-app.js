@@ -68,6 +68,22 @@
     applyTheme(next); toast(labels[next]);
   });
 
+  /* ---------- lihat/sembunyikan kata sandi (login) ---------- */
+  var pwInput = $("#l_pass"), pwToggle = $("#pwToggle");
+  if (pwInput && pwToggle) {
+    var eyeOpen = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+    var eyeOff = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.6A10.8 10.8 0 0 1 12 4.5c6.5 0 10 7.5 10 7.5a17.6 17.6 0 0 1-2.9 3.7M6.6 6.9C3.8 8.7 2 12 2 12s3.5 7.5 10 7.5c1.5 0 2.9-.4 4.1-1"/><path d="m3 3 18 18"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+    pwToggle.addEventListener("click", function () {
+      var show = pwInput.type === "password";
+      pwInput.type = show ? "text" : "password";
+      pwToggle.innerHTML = show ? eyeOff : eyeOpen;
+      pwToggle.setAttribute("aria-pressed", show ? "true" : "false");
+      pwToggle.setAttribute("aria-label", show ? "Sembunyikan kata sandi" : "Lihat kata sandi");
+      pwToggle.title = show ? "Sembunyikan kata sandi" : "Lihat kata sandi";
+      pwInput.focus();
+    });
+  }
+
   /* ---------- navigasi dock kapsul ---------- */
   function placePill() {
     var pill = $("#ndPill"), on = $(".nd-item.on");
@@ -97,6 +113,55 @@
     });
   });
   window.addEventListener("resize", placePill);
+  window.addEventListener("load", placePill);
+  requestAnimationFrame(placePill);
+  /* geser lensa kaca di dock — sama persis dengan web publik & panel lama */
+  (function () {
+    var dock = $("#navDock"), track = $("#ndTrack"), pill = $("#ndPill");
+    if (!dock || !track || !pill) return;
+    var navEls = $$(".nd-item", track);
+    var slide = null;
+    function itemAt(clientX) {
+      var best = navEls[0], bestD = Infinity;
+      navEls.forEach(function (a) {
+        var r = a.getBoundingClientRect(), d = Math.abs(clientX - (r.left + r.width / 2));
+        if (d < bestD) { bestD = d; best = a; }
+      });
+      return best;
+    }
+    track.addEventListener("pointerdown", function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      slide = { id: e.pointerId, sx: e.clientX, moved: 0, cap: false, target: itemAt(e.clientX) };
+    });
+    track.addEventListener("pointermove", function (e) {
+      if (!slide || e.pointerId !== slide.id) return;
+      slide.moved = Math.max(slide.moved, Math.abs(e.clientX - slide.sx));
+      if (slide.moved < 6) return;
+      if (!slide.cap) { slide.cap = true; try { track.setPointerCapture(e.pointerId); } catch (er) {} }
+      dock.classList.add("dragging");
+      var tr = track.getBoundingClientRect();
+      var over = itemAt(e.clientX);
+      slide.target = over;
+      navEls.forEach(function (a) { a.classList.toggle("hover-lens", a === over); });
+      var pw = over ? over.offsetWidth : 64;
+      var pxVal = Math.max(5, Math.min(e.clientX - tr.left - pw / 2, tr.width - pw - 5));
+      pill.style.setProperty("--px", pxVal.toFixed(1) + "px");
+      pill.style.setProperty("--pw", pw + "px");
+    });
+    function endSlide(e) {
+      if (!slide || e.pointerId !== slide.id) return;
+      var s = slide; slide = null;
+      dock.classList.remove("dragging");
+      navEls.forEach(function (a) { a.classList.remove("hover-lens"); });
+      if (s.moved >= 5 && s.target && !s.target.classList.contains("on")) {
+        switchSec(s.target.dataset.sec); window.scrollTo(0, 0);
+      } else {
+        placePill();
+      }
+    }
+    track.addEventListener("pointerup", endSlide);
+    track.addEventListener("pointercancel", endSlide);
+  })();
   var lastY = window.pageYOffset || 0;
   window.addEventListener("scroll", function () {
     var dock = $("#navDock"); if (!dock) return;
@@ -202,7 +267,7 @@
           '<div class="wacts">' +
             '<button type="button" class="icon-b" data-sort-work="' + esc(docId(w)) + '" data-delta="-1" title="Geser lebih awal (urutan -1)" aria-label="Urutan minus">−</button>' +
             '<button type="button" class="icon-b" data-sort-work="' + esc(docId(w)) + '" data-delta="1" title="Geser lebih akhir (urutan +1)" aria-label="Urutan plus">+</button>' +
-            '<button type="button" class="btn sm ghost" data-edit-work="' + esc(docId(w)) + '">Edit</button>' +
+            '<button type="button" class="btn sm ghost js-edit" data-edit-work="' + esc(docId(w)) + '">Edit</button>' +
             '<button type="button" class="btn sm d" data-del-work="' + esc(docId(w)) + '">Hapus</button>' +
           "</div>") +
         "</article>";
@@ -403,7 +468,8 @@
   });
 
   function renderAll() {
-    renderStats(); renderWorks(); renderProjects(); renderReviews(); renderMessages(); renderSettings();
+    [renderStats, renderWorks, renderProjects, renderReviews, renderMessages, renderSettings]
+      .forEach(function (fn) { try { fn(); } catch (e) { /* panel lain tetap tampil */ } });
   }
 
   /* ---------- data ---------- */
@@ -418,21 +484,31 @@
   }
   function loadAppwrite() {
     var q = ['orderAsc("sort")', "limit(200)"];
+    /* per koleksi: satu gagal tidak boleh mengosongkan semua panel */
+    function safe(p) { return p.then(function (r) { return r; }, function () { return null; }); }
     return Promise.all([
-      A.list("works", q), A.list("projects", q),
-      A.list("reviews", ["limit(200)"]), A.list("messages", ["limit(200)"]),
-      A.list("settings", ["limit(200)"])
+      safe(A.list("works", q)), safe(A.list("projects", q)),
+      safe(A.list("reviews", ["limit(200)"])), safe(A.list("messages", ["limit(200)"])),
+      safe(A.list("settings", ["limit(200)"]))
     ]).then(function (r) {
+      var names = ["Karya", "Project", "Ulasan", "Pesan", "Pengaturan"];
+      var failed = names.filter(function (n, i) { return r[i] === null; });
       state.seedMode = false;
-      state.works = r[0]; state.projects = r[1]; state.reviews = r[2];
-      state.messages = r[3]; state.settings = r[4];
+      state.works = r[0] || []; state.projects = r[1] || []; state.reviews = r[2] || [];
+      state.messages = r[3] || []; state.settings = r[4] || [];
       renderAll();
+      if (failed.length) {
+        alertBox("Sebagian data gagal dimuat (" + failed.join(", ") +
+          "). Panel tetap bisa dibuka; coba muat ulang halaman.");
+      }
     });
   }
   function showPanel() {
     $("#loginStage").hidden = true; $("#panel").hidden = false;
     document.body.className = "is-admin has-js";
     switchSec("works");
+    requestAnimationFrame(placePill);
+    setTimeout(placePill, 350);
   }
 
   /* ---------- auth ---------- */
