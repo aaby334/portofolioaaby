@@ -263,7 +263,7 @@
     if (!stage || !albumsEl) return;
     var albumItems = $$('.gf-album', albumsEl);
     var posterCards = albumView ? $$('.gp-card', albumView) : [];
-    var backBtn = $('#gfBack'), titleEl = $('#gfAlbumTitle'), countEl = $('#gfAlbumCount');
+    var backBtn = $('#gfBack'), titleEl = $('#gfAlbumTitle'), countEl = $('#gfAlbumCount'), priceEl = $('#gfAlbumPrice');
     var entered = false, lastMode = '', suppressClickUntil = 0;
     var dragState = { row: null, moved: false, sx: 0, sl: 0 };
 
@@ -344,6 +344,7 @@
       });
       if (titleEl) titleEl.textContent = catName;
       if (countEl) countEl.textContent = shown + ' Karya';
+      if (priceEl) { var src = null; albumItems.forEach(function (el) { if (el.dataset.album === catName) src = $('.gf-price', el); }); priceEl.innerHTML = src ? src.innerHTML : ''; }
       albumsEl.hidden = true;
       albumView.hidden = false;
       stage.classList.add('is-album-open');

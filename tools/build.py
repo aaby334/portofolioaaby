@@ -669,12 +669,42 @@ shutil.copy(SRC / "assets" / "folio.css", OUT / "assets" / "folio.css")
 with open(OUT / "assets" / "folio.css", "a", encoding="utf-8") as _f:
     _f.write("\n.ct-id .ct-name{margin:0;font:700 clamp(26px,4vw,40px)/1 "
              "\"Inter Tight\",Inter,sans-serif;letter-spacing:-.035em;color:var(--ink)}\n")
+    # Folder karya: teks di panel krem bawah, tidak menimpa gambar;
+    # harga coret kecil + promo besar; deskripsi tier/promo hanya saat folder dibuka.
+    _f.write("""
+.gf-folder{aspect-ratio:270/300}
+.gf-stack{bottom:40%;width:46%}
+.gf-front{top:54%}
+.gf-label{gap:3px}
+.gf-title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.gf-price,.gp-price{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.pl-price{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.pl-price s{font:500 11px/1.2 Inter,sans-serif;color:var(--gf-label-sub);text-decoration:line-through}
+.pl-promo{font:800 16px/1.15 "Inter Tight",sans-serif;color:var(--accent);white-space:nowrap}
+.gf-price .pl-note{display:none}
+.pl-note{font:500 12.5px/1.45 Inter,sans-serif;color:var(--gf-label-sub)}
+.gf-open-price{flex-basis:100%}
+.gf-open-price .pl-price{flex-direction:row;align-items:baseline;gap:10px}
+.gf-open-price .pl-price s{font-size:13px}
+.gf-open-price .pl-promo{font-size:20px}
+.gf-open-price .pl-note{display:block;margin-top:4px;max-width:560px}
+@media(max-width:759px){.gf-stack{width:48%;bottom:42%}.pl-promo{font-size:14px}.gf-open-price .pl-promo{font-size:18px}}
+""")
 # admin.css TIDAK disalin: panel admin baru sudah menyimpang dari CSS lama
 # (fix [hidden]/dock/ukuran kartu); menimpanya akan menghidupkan bug lama.
 folio_js = (SRC / "assets/folio.js").read_text(encoding="utf-8")
 folio_js = folio_js.replace(
     "function send(fd) { return post('api.php', fd).catch(function () { return post('api.php?i=1', fd); }); }",
     "function send(fd) { return window.FolioAppwrite.submitForm(fd); } // Appwrite (lihat assets/appwrite.js)")
+# deskripsi harga tampil saat folder dibuka (bukan di kartu folder)
+folio_js = folio_js.replace(
+    "var backBtn = $('#gfBack'), titleEl = $('#gfAlbumTitle'), countEl = $('#gfAlbumCount');",
+    "var backBtn = $('#gfBack'), titleEl = $('#gfAlbumTitle'), countEl = $('#gfAlbumCount'), priceEl = $('#gfAlbumPrice');")
+folio_js = folio_js.replace(
+    "      if (countEl) countEl.textContent = shown + ' Karya';",
+    "      if (countEl) countEl.textContent = shown + ' Karya';\n"
+    "      if (priceEl) { var src = null; albumItems.forEach(function (el) { if (el.dataset.album === catName) src = $('.gf-price', el); }); priceEl.innerHTML = src ? src.innerHTML : ''; }")
+assert "gfAlbumPrice" in folio_js
 assert "api.php" not in folio_js
 (OUT / "assets/folio.js").write_text(folio_js, encoding="utf-8")
 
