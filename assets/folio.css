@@ -802,18 +802,12 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 /* tombol share karya */
 .lb-share{margin-top:12px}
 
-/* skeleton loading awal: placeholder shimmer hero/folder/project, fade saat siap */
-.skel{position:fixed;inset:0;z-index:9998;background:var(--paper);padding:calc(84px + env(safe-area-inset-top,0px)) var(--pad,20px) 24px;overflow:hidden;transition:opacity .35s ease}
-.skel.hide{opacity:0;pointer-events:none}
-.skel .b{border-radius:14px;background:linear-gradient(100deg,var(--card) 40%,color-mix(in srgb,var(--ink) 10%,var(--card)) 50%,var(--card) 60%);background-size:200% 100%;animation:skel-sh 1.2s linear infinite}
-@keyframes skel-sh{to{background-position:-200% 0}}
-.skel .pill{width:220px;max-width:70vw;height:30px;border-radius:99px}
-.skel .h1{width:min(560px,86vw);height:clamp(38px,8vw,72px);margin-top:22px}
-.skel .h2{width:min(420px,70vw);height:clamp(38px,8vw,72px);margin-top:12px}
-.skel .sub{width:min(380px,78vw);height:16px;margin-top:24px}
-.skel .sub2{width:min(300px,62vw);height:16px;margin-top:10px}
-.skel .row{display:flex;gap:16px;margin-top:40px}
-.skel .card{flex:1;min-width:0;aspect-ratio:4/5;border-radius:20px}
-.skel .wide{height:120px;margin-top:16px;border-radius:20px}
-@media(max-width:640px){.skel .card:nth-child(3){display:none}}
-@media(prefers-reduced-motion:reduce){.skel .b{animation:none}.skel{transition:none}}
+/* loading saat klik kartu Project */
+.pj-load{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transition:opacity .25s ease}
+.pj-load.on{opacity:1}
+.pj-load .spin{width:46px;height:46px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:pj-spin .8s linear infinite}
+@keyframes pj-spin{to{transform:rotate(360deg)}}
+.pj-load .bar{width:min(260px,72vw);height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.pj-load .bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .95s ease}
+.pj-load.on .bar i{width:100%}
+@media(prefers-reduced-motion:reduce){.pj-load .spin{animation:none}.pj-load,.pj-load .bar i{transition:none}}

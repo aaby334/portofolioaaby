@@ -1464,16 +1464,21 @@
   syncMusic();
   route();
 
-  /* ---------- Skeleton loading awal ---------- */
-  (function () {
-    var sk = D.getElementById('skel'); if (!sk) return;
-    var t0 = Date.now(), done = false;
-    function hide() {
-      if (done) return; done = true;
-      var wait = reduce ? 0 : Math.max(0, 1000 - (Date.now() - t0));
-      setTimeout(function () { sk.classList.add('hide'); setTimeout(function () { sk.remove(); }, reduce ? 0 : 400); }, wait);
-    }
-    if (D.readyState === 'complete') hide(); else window.addEventListener('load', hide);
-    setTimeout(hide, 1600);
-  })();
+  /* ---------- Loading klik kartu Project ---------- */
+  D.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('.pj-card') : null;
+    if (!a || reduce || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) return;
+    e.preventDefault();
+    if (D.querySelector('.pj-load')) return;
+    var ov = D.createElement('div');
+    ov.className = 'pj-load'; ov.setAttribute('role', 'status');
+    ov.innerHTML = '<div class="spin"></div><div class="bar"><i></i></div>';
+    body.appendChild(ov);
+    requestAnimationFrame(function () { ov.classList.add('on'); });
+    setTimeout(function () {
+      window.open(a.href, '_blank', 'noopener');
+      ov.classList.remove('on');
+      setTimeout(function () { ov.remove(); }, 300);
+    }, 1000);
+  });
 })();
