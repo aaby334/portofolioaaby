@@ -80,7 +80,11 @@
     },
     /* --- auth admin --- */
     login: function (email, password) {
-      return req("POST", "/account/sessions/email", { email: email, password: password });
+      return req("POST", "/account/sessions/email", { email: email, password: password })
+        .catch(function (e) {
+          if (e && /session is active/i.test(e.message || "")) return api.me();
+          throw e;
+        });
     },
     logout: function () { return req("DELETE", "/account/sessions/current"); },
     me: function () { return req("GET", "/account"); },
