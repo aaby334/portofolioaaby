@@ -39,32 +39,28 @@
       }
     }
 
-    /* daftar harga jasa: format per baris "Nama | Harga | Estimasi | Keterangan" */
+    /* harga jasa di folder/kartu karya: "Nama | Harga | Estimasi | Keterangan" */
     if (has("price_list") && String(m.price_list || "").trim()) {
-      var grid = $(".price-grid");
-      if (grid) {
-        var waNum = String(m.whatsapp || "").replace(/\D/g, "");
-        var esc = function (t) {
-          return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-        };
-        var cards = String(m.price_list).split(/\r?\n/).map(function (line) {
-          var p = line.split("|").map(function (x) { return x.trim(); });
-          if (!p[0]) return "";
-          var price = p[1] || "Tanya harga";
-          var eta = p[2] || "";
-          var desc = p[3] || "";
-          var order = waNum
-            ? '<div class="pr-order"><a target="_blank" rel="noopener" href="https://wa.me/' + waNum +
-              "?text=" + encodeURIComponent("Halo kak, saya mau order " + p[0]) + '">Order via WhatsApp</a></div>'
-            : "";
-          return '<article class="price-card rv in"><h3>' + esc(p[0]) + '</h3>' +
-            '<div class="pr-price">' + esc(price) + "</div>" +
-            (eta ? '<span class="pr-eta"><i></i>Estimasi ' + esc(eta) + "</span>" : "") +
-            (desc ? "<p>" + esc(desc) + "</p>" : "") + order + "</article>";
-        }).join("");
-        if (cards) grid.innerHTML = cards;
-      }
+      var svc = {};
+      String(m.price_list).split(/\r?\n/).forEach(function (line) {
+        var p = line.split("|").map(function (x) { return x.trim(); });
+        if (p[0]) svc[p[0].toLowerCase()] = p;
+      });
+      $$("[data-service]").forEach(function (el) {
+        var p = svc[String(el.getAttribute("data-service") || "").toLowerCase()];
+        if (!p) return;
+        var pr = el.querySelector(".pl-price");
+        if (pr) pr.textContent = p[1] || "Tanya harga";
+      });
+    }
+
+    /* teks estimasi di marquee berjalan */
+    if (has("eta_text")) {
+      var eta = String(m.eta_text || "").trim();
+      $$(".eta-txt").forEach(function (el) {
+        if (!eta || eta === "-" || eta.toLowerCase() === "off") el.style.display = "none";
+        else { el.style.display = ""; el.textContent = eta.toUpperCase(); }
+      });
     }
 
     /* logo */

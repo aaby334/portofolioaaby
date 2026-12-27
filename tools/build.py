@@ -290,7 +290,7 @@ def render_gallery():
         if p1:
             out.append(f'<div class="gf-poster"><img src="{e(p1["t"]["900"] or p1["img"])}" alt="{e(cat)}" loading="lazy" decoding="async" draggable="false"></div>')
         out.append(f'</div><div class="gf-front"><div class="gf-label">'
-                   f'<strong class="gf-title">{e(cat)}</strong><small class="gf-count">{al["n"]} desain</small>'
+                   f'<strong class="gf-title">{e(cat)}</strong><small class="gf-count">{al["n"]} desain</small>' + price_label(cat,"gf-price") +
                    f'</div></div></div></article>')
     out.append('</div><div class="gf-open" id="gfAlbumView" hidden><div class="gf-open-bar">'
                f'<button type="button" class="pill sm" id="gfBack">{ic("folder")}<span>Semua Album</span></button>'
@@ -303,7 +303,7 @@ def render_gallery():
                    f'style="--c:{e(b["cover"])}" tabindex="0" role="button" aria-label="Lihat poster {e(b["title"])}">'
                    f'<div class="gp-frame"><img src="{e(img900)}" srcset="{e(img300)} 300w, {e(img900)} 900w" '
                    f'sizes="(max-width:759px) 46vw, 280px" alt="{e(b["title"])}" loading="lazy" decoding="async" draggable="false"></div>'
-                   f'<div class="gp-info"><b>{e(b["title"])}</b><small>{e(b["year"])}</small></div></article>')
+                   f'<div class="gp-info"><b>{e(b["title"])}</b><small>{e(b["year"])}</small></div>' + price_label(b["cat"],"gp-price") + '</article>')
     out.append("</div></div></div>")
     return "".join(out)
 
@@ -345,7 +345,7 @@ def render_reviews():
                    f'<small>— {e(r["name"])}</small></div>')
     return "".join(out)
 
-# Daftar harga jasa: setting "price_list" per baris "Nama | Harga | Estimasi | Keterangan"
+# Harga jasa tampil di tiap folder/kartu karya (bukan bagian beranda): setting "price_list" per baris "Nama | Harga | Estimasi | Keterangan"
 # (diisi lewat panel admin; assets/settings-live.js juga memperbaruinya tanpa rebuild).
 # Belum ada data harga dari pengguna -> kartu bawaan TANPA angka karangan ("Tanya harga").
 # Estimasi desain 1-3 hari adalah fakta pengguna (satu desain butuh 1-3 hari).
@@ -363,25 +363,21 @@ def parse_services():
         if parts and parts[0]:
             rows.append(tuple((parts + ["", "", ""])[:4]))
     return rows or DEFAULT_SERVICES
-def render_pricing():
-    out = ['<div class="shead rv" id="harga">'
-           '<div><span class="eyebrow">Jasa &amp; Harga</span>'
-           '<h2><span>Daftar</span> <em>harga</em></h2></div>'
-           '<span class="gf-hint">Estimasi pengerjaan tertera di tiap jasa</span></div>'
-           '<div class="price-grid">']
-    for name, price, eta, desc in parse_services():
-        order = ""
-        if wa:
-            txt = quote(f"Halo kak, saya mau order {name}")
-            order = (f'<div class="pr-order"><a target="_blank" rel="noopener" '
-                     f'href="https://wa.me/{wa}?text={txt}">Order via WhatsApp</a></div>')
-        out.append(f'<article class="price-card rv"><h3>{e(name)}</h3>'
-                   f'<div class="pr-price">{e(price) if price else "Tanya harga"}</div>'
-                   + (f'<span class="pr-eta"><i></i>Estimasi {e(eta)}</span>' if eta else "")
-                   + (f'<p>{e(desc)}</p>' if desc else "") + order + '</article>')
-    out.append('</div><p class="price-note rv">Harga final tergantung tingkat kesulitan dan jumlah revisi. '
-               'Chat WhatsApp dulu saja, konsultasi gratis.</p>')
-    return "".join(out)
+def service_for(cat):
+    """Jasa yang cocok untuk kategori karya (harga tampil di folder/kartu karya)."""
+    c=(cat or "").lower()
+    rules=[("carousel","Carousel Instagram"),("thumbnail","Thumbnail"),
+           ("website","Pembuatan Website"),("web ","Pembuatan Website"),
+           ("social","Desain Social Media"),("sosmed","Desain Social Media"),
+           ("feed","Desain Social Media"),("story","Desain Social Media")]
+    want=next((s for k,s in rules if k in c),"Poster")
+    for row in parse_services():
+        if row[0].lower()==want.lower(): return row
+    return (want,"","1-3 hari","")
+def price_label(cat, cls):
+    name,price,eta,_=service_for(cat)
+    return (f'<span class="{cls}" data-service="{e(name)}">'
+            f'<b class="pl-price">{e(price) if price else "Tanya harga"}</b></span>')
 
 def render_donate():
     if not has_qris and not donate_methods:
@@ -449,8 +445,6 @@ if _order_status and _order_status != "-" and _order_status.lower() != "off":
     _badge = ('<p class="open-badge"><span class="ob-dot" aria-hidden="true"></span>'
               f'<span class="ob-txt">{e(_order_status)}</span></p>\n      ')
     tpl = tpl.replace('<p class="eyebrow h-eb">', _badge + '<p class="eyebrow h-eb">', 1)
-tpl = tpl.replace('<div class="shead rv about-t">',
-                  render_pricing() + '\n\n      <div class="shead rv about-t">', 1)
 tpl = sub_block(r"<\?php renderSkills.*?\?>", render_skills(), tpl)
 tpl = sub_block(r"<\?php foreach \(\$navItems.*?\?>.*?<\?php endforeach; \?>",
     "".join(f'<a class="nd-item" href="#/{"" if k=="home" else k}" data-nav="{k}">{ic(k)}<span>{e(l)}</span></a>'
@@ -460,6 +454,7 @@ tpl = sub_block(r"<\?php foreach \(\$works as \$i => \$w\): \?>.*?<\?php endfore
             for i, w in enumerate(works)), tpl)
 tpl = sub_block(r"<\?php for \(\$i = 0; \$i < 8; \$i\+\+\): \?>.*?<\?php endfor; \?>",
     "".join(f'<span>{e(status.upper())}</span><span class="tl">{logo_mark("lg")}{e(site.upper())}</span><span>✦</span>'
+            f'<span class="eta-txt">{e(S("eta_text", "Estimasi pengerjaan 1-3 hari").upper())}</span><span>✦</span>'
             for _ in range(8)), tpl)
 # kondisional kecil yang pasti benar/salah dengan data sekarang
 tpl = tpl.replace("<?php if ($works): ?>", "").replace("<?php if ($albums): ?>", "")
@@ -511,15 +506,15 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227i")
-tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227i")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227j")
+tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227j")
 folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
 tpl = tpl.replace("<?= json_encode(ic('play'), JSON_HEX_TAG) ?>", json.dumps(ic("play")))
 tpl = tpl.replace("<?= json_encode(ic('pause'), JSON_HEX_TAG) ?>", json.dumps(ic("pause")))
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227i"></script>',
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227j"></script>',
                   '<script src="assets/config.js"></script>\n<script src="assets/appwrite.js"></script>\n'
-                  '<script src="assets/folio.js?v=20261227i"></script>')
+                  '<script src="assets/folio.js?v=20261227j"></script>')
 tpl = tpl.replace('href="admin/"', 'href="admin.html"')
 tpl = tpl.replace("<?php endif; ?>", "")
 
@@ -553,9 +548,9 @@ if banner:
 if qris:
     tpl = tpl.replace(f'<img src="uploads/{e(qris)}"',
                       f'<img data-setting="donate_qris" src="uploads/{e(qris)}"')
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227i"></script>',
-                  '<script src="assets/folio.js?v=20261227i"></script>\n'
-                  '<script src="assets/settings-live.js?v=20261227i"></script>')
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227j"></script>',
+                  '<script src="assets/folio.js?v=20261227j"></script>\n'
+                  '<script src="assets/settings-live.js?v=20261227j"></script>')
 if wa:
     wa_text = quote("Halo kak, saya mau order desain")
     wa_btn = (f'<a class="wa-float" href="https://wa.me/{wa}?text={wa_text}" target="_blank" '
