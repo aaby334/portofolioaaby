@@ -809,3 +809,5 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 @keyframes pj-spin{to{transform:rotate(360deg)}}
 @media(min-width:1000px){.pj-load .spin{width:64px;height:64px;border-width:5px}}
 @media(prefers-reduced-motion:reduce){.pj-load .spin{animation:none}.pj-load{transition:none}}
+
+.ct-id .ct-name{margin:0;font:700 clamp(26px,4vw,40px)/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.035em;color:var(--ink)}

@@ -283,9 +283,9 @@ def render_gallery():
                    f'aria-label="Buka album {e(cat)} ({al["n"]} karya)"><div class="gf-folder">'
                    f'<div class="gf-back" aria-hidden="true"><span class="gf-tab">{ai+1:02d}</span></div>'
                    f'<div class="gf-stack is-fan">')
-        out.append(f'<div class="gf-poster fan-r"><img src="{e(p3["t"]["300"] or p3["img"])}" alt="" loading="lazy" decoding="async" draggable="false"></div>'
+        out.append(f'<div class="gf-poster fan-r"><img src="{e(p3["t"]["300"] or p3["img"])}" alt="{e(p3["title"])}" loading="lazy" decoding="async" draggable="false"></div>'
                    if p3 else '<span class="gf-sheet s2" aria-hidden="true"></span>')
-        out.append(f'<div class="gf-poster fan-l"><img src="{e(p2["t"]["300"] or p2["img"])}" alt="" loading="lazy" decoding="async" draggable="false"></div>'
+        out.append(f'<div class="gf-poster fan-l"><img src="{e(p2["t"]["300"] or p2["img"])}" alt="{e(p2["title"])}" loading="lazy" decoding="async" draggable="false"></div>'
                    if p2 else '<span class="gf-sheet s1" aria-hidden="true"></span>')
         if p1:
             out.append(f'<div class="gf-poster"><img src="{e(p1["t"]["900"] or p1["img"])}" alt="{e(cat)}" loading="lazy" decoding="async" draggable="false"></div>')
@@ -506,15 +506,15 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227r")
-tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227r")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227s")
+tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227s")
 folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
 tpl = tpl.replace("<?= json_encode(ic('play'), JSON_HEX_TAG) ?>", json.dumps(ic("play")))
 tpl = tpl.replace("<?= json_encode(ic('pause'), JSON_HEX_TAG) ?>", json.dumps(ic("pause")))
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227r"></script>',
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227s"></script>',
                   '<script src="assets/config.js"></script>\n<script src="assets/appwrite.js"></script>\n'
-                  '<script src="assets/folio.js?v=20261227r"></script>')
+                  '<script src="assets/folio.js?v=20261227s"></script>')
 tpl = tpl.replace('href="admin/"', 'href="admin.html"')
 tpl = tpl.replace("<?php endif; ?>", "")
 
@@ -548,9 +548,9 @@ if banner:
 if qris:
     tpl = tpl.replace(f'<img src="uploads/{e(qris)}"',
                       f'<img data-setting="donate_qris" src="uploads/{e(qris)}"')
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227r"></script>',
-                  '<script src="assets/folio.js?v=20261227r"></script>\n'
-                  '<script src="assets/settings-live.js?v=20261227r"></script>')
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227s"></script>',
+                  '<script src="assets/folio.js?v=20261227s"></script>\n'
+                  '<script src="assets/settings-live.js?v=20261227s"></script>')
 if wa:
     wa_text = quote("Halo kak, saya mau order desain")
     wa_btn = (f'<a class="wa-float" href="https://wa.me/{wa}?text={wa_text}" target="_blank" '
@@ -561,6 +561,60 @@ if wa:
 leftovers = re.findall(r"<\?.{0,80}", tpl)
 assert not leftovers, leftovers
 
+
+# ---------- SEO (audit 2026-12-27): title/meta keyword, satu H1, alt, JSON-LD ----------
+SEO_TITLE = "Jasa Desain Poster Film & Manipulasi \u2014 Aaby Graphic Designer"
+SEO_DESC = ("Jasa desain poster film, manipulasi foto, poster promosi & carousel Instagram "
+            "mulai Rp5.000. Estimasi pengerjaan 1-5 hari. Order via WhatsApp.")
+tpl = re.sub(r"<title>[^<]*</title>", f"<title>{e(SEO_TITLE)}</title>", tpl, count=1)
+tpl = re.sub(r'<meta name="description" content="[^"]*">',
+             f'<meta name="description" content="{e(SEO_DESC)}">', tpl, count=1)
+tpl = re.sub(r'<meta property="og:title" content="[^"]*">',
+             f'<meta property="og:title" content="{e(SEO_TITLE)}">', tpl, count=1)
+tpl = re.sub(r'<meta property="og:description" content="[^"]*">',
+             f'<meta property="og:description" content="{e(SEO_DESC)}">', tpl, count=1)
+tpl = re.sub(r'<meta name="twitter:title" content="[^"]*">',
+             f'<meta name="twitter:title" content="{e(SEO_TITLE)}">', tpl, count=1)
+tpl = re.sub(r'<meta name="twitter:description" content="[^"]*">',
+             f'<meta name="twitter:description" content="{e(SEO_DESC)}">', tpl, count=1)
+# H1 kedua (kontak) -> p.ct-name, gaya sama via CSS tambahan di bawah
+tpl = tpl.replace("<h1>AABY GRAPHIC DESIGNER</h1>",
+                  '<p class="ct-name">AABY GRAPHIC DESIGNER</p>', 1)
+tpl = tpl.replace('<div class="lb-photo"><img alt=""></div>',
+                  '<div class="lb-photo"><img alt="Pratinjau karya desain Aaby Graphic Designer"></div>', 1)
+_ld = {"@context": "https://schema.org", "@graph": [
+  {"@type": "ProfessionalService", "@id": "https://portofolioaaby.my.id/#usaha",
+   "name": "Aaby Graphic Designer", "url": "https://portofolioaaby.my.id/",
+   "image": OG_IMG, "description": SEO_DESC, "priceRange": "Rp5.000",
+   "telephone": ("+" + wa) if wa else None, "areaServed": "ID",
+   "sameAs": [f"https://instagram.com/{ig}"] if ig else [],
+   "founder": {"@id": "https://portofolioaaby.my.id/#orang"},
+   "makesOffer": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": n},
+                   "price": "5000", "priceCurrency": "IDR"}
+                  for n in ("Poster Film", "Manipulasi Desain", "Poster Promosi",
+                            "Carousel Instagram", "Thumbnail", "Desain Social Media",
+                            "Pembuatan Website")]},
+  {"@type": "Person", "@id": "https://portofolioaaby.my.id/#orang",
+   "name": owner, "jobTitle": "Graphic Designer",
+   "url": "https://portofolioaaby.my.id/",
+   "sameAs": [f"https://instagram.com/{ig}"] if ig else []},
+  {"@type": "FAQPage", "mainEntity": [
+    {"@type": "Question", "name": "Berapa harga jasa desain di Aaby Graphic Designer?",
+     "acceptedAnswer": {"@type": "Answer", "text":
+       "Harga jasa desain mulai Rp5.000 untuk poster film, manipulasi desain, poster promosi, carousel Instagram, thumbnail, desain social media, dan pembuatan website."}},
+    {"@type": "Question", "name": "Berapa lama estimasi pengerjaan desain?",
+     "acceptedAnswer": {"@type": "Answer", "text":
+       "Estimasi pengerjaan kurang lebih 1-5 hari, tergantung jenis dan kerumitan desain."}},
+    {"@type": "Question", "name": "Bagaimana cara order desain?",
+     "acceptedAnswer": {"@type": "Answer", "text":
+       "Order via WhatsApp lewat tombol Order via WhatsApp di situs portofolioaaby.my.id, atau DM Instagram @albim.jestii."}}]}]}
+_ld = json.loads(json.dumps(_ld).replace('": null', '": ""'))
+if not wa: del _ld["@graph"][0]["telephone"]
+tpl = tpl.replace("</head>",
+    '<script type="application/ld+json">'
+    + json.dumps(_ld, ensure_ascii=False).replace("<", "\\u003c")
+    + "</script>\n</head>", 1)
+
 # media dari Appwrite Storage: ganti path uploads/ lokal memakai media-map
 _mm = (OUT / "assets/media-map.js").read_text(encoding="utf-8")
 for _k, _v in sorted(re.findall(r'"(uploads/[^"]+)":\s*"(https://[^"]+)"', _mm),
@@ -569,6 +623,15 @@ for _k, _v in sorted(re.findall(r'"(uploads/[^"]+)":\s*"(https://[^"]+)"', _mm),
 
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "index.html").write_text(tpl, encoding="utf-8")
+(OUT / "robots.txt").write_text(
+    "User-agent: *\nAllow: /\nDisallow: /admin.html\n\n"
+    "Sitemap: https://portofolioaaby.my.id/sitemap.xml\n", encoding="utf-8")
+(OUT / "sitemap.xml").write_text(
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    '  <url><loc>https://portofolioaaby.my.id/</loc>'
+    '<lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq>'
+    '<priority>1.0</priority></url>\n</urlset>\n', encoding="utf-8")
 
 # ---------- seed JSON ----------
 seed = {
@@ -586,6 +649,9 @@ seed = {
 # ---------- aset & media ----------
 (OUT / "assets").mkdir(exist_ok=True)
 shutil.copy(SRC / "assets" / "folio.css", OUT / "assets" / "folio.css")
+with open(OUT / "assets" / "folio.css", "a", encoding="utf-8") as _f:
+    _f.write("\n.ct-id .ct-name{margin:0;font:700 clamp(26px,4vw,40px)/1 "
+             "\"Inter Tight\",Inter,sans-serif;letter-spacing:-.035em;color:var(--ink)}\n")
 # admin.css TIDAK disalin: panel admin baru sudah menyimpang dari CSS lama
 # (fix [hidden]/dock/ukuran kartu); menimpanya akan menghidupkan bug lama.
 folio_js = (SRC / "assets/folio.js").read_text(encoding="utf-8")
