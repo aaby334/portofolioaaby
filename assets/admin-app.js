@@ -39,7 +39,7 @@
   function imgSrc(image) {
     if (!image) return "";
     if (/^https?:\/\//.test(image)) return image;
-    if (image.indexOf("appwrite:") === 0) return A.fileUrl(image.slice(9));
+    if (image.indexOf("appwrite:") === 0) return A.fileUrl(image.slice(9).split(".")[0]);
     return window.mediaUrl ? window.mediaUrl(image) : image;
   }
   function docId(d) { return d.$id || ("seed-" + d.id); }
@@ -384,6 +384,7 @@
   /* ---------- pengaturan: grup accordion seperti panel lama ---------- */
   var SETTING_GROUPS = [
     ["Identitas & Logo", [
+      ["logo_image", "Unggah logo baru", "upload"],
       ["logo_text", "Huruf logo (jika tanpa gambar)"], ["site_name", "Nama situs / studio"],
       ["owner", "Nama Anda"], ["tagline", "Tagline", "area"]]],
     ["Hero & Teks Beranda", [
@@ -404,7 +405,12 @@
       ["email", "Email"], ["whatsapp", "WhatsApp (format 628xxx)"],
       ["instagram", "Username Instagram (tanpa @)"], ["tiktok", "Username TikTok (tanpa @)"],
       ["telegram", "Username Telegram (tanpa @)"]]],
-    ["ID Card & Foto Profil", [
+    ["Musik Latar (File Audio)", [
+      ["music_url", "Unggah file audio (MP3, WAV, OGG, M4A, AAC, FLAC, WEBM · maks 15 MB)", "upload"],
+      ["music_title", "Judul lagu di pemutar"]], "audioSection"],
+    ["ID Card, Foto Profil & Banner Contact", [
+      ["owner_photo", "Foto profil kartu & Contact (JPG/PNG/WEBP, maks 4 MB)", "upload"],
+      ["contact_banner", "Banner Live Foto halaman Contact (JPG, PNG, WEBP, GIF, MP4, WEBM · maks 10 MB)", "upload"],
       ["id_handle", "Handle di kartu (tanpa @)"],
       ["id_role", "Jabatan di kartu & Contact (mis. Graphic Designer)"],
       ["id_status", "Status (ticker & strip kartu, mis. SIAP MENERIMA PROYEK)"]]],
@@ -413,11 +419,28 @@
       ["layout_default", "Tata letak bawaan beranda", "layout"],
       ["orbit_speed", "Kecepatan orbit (0 = diam, 1 = normal, maks 5)"]]],
     ["Donasi / Traktir Kopi", [
+      ["donate_qris", "Gambar QRIS (JPG/PNG/WEBP, maks 4 MB)", "upload"],
       ["donate_title", "Judul tombol donasi (mis. Traktir kopi)"],
       ["donate_subtitle", "Keterangan singkat tombol donasi"]], "donateSection"]
   ];
+  /* grup upload pengaturan seperti panel lama PHP: file naik ke bucket
+     Appwrite, settings menyimpan "appwrite:<fileId>" (banner + ekstensi
+     agar ketahuan foto/video). */
+  var UPLOAD_FIELDS = {
+    logo_image: { accept: "image/jpeg,image/png,image/webp,image/gif", maxMB: 2, kind: "logo",
+      remove: "Hapus logo gambar (kembali ke huruf logo)" },
+    music_url: { accept: "audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.webm", maxMB: 15, kind: "audio",
+      remove: "Hapus musik latar (nonaktifkan pemutar musik)" },
+    owner_photo: { accept: "image/jpeg,image/png,image/webp", maxMB: 4, kind: "photo" },
+    contact_banner: { accept: "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm", maxMB: 10, kind: "banner",
+      remove: "Hapus banner Contact" },
+    donate_qris: { accept: "image/jpeg,image/png,image/webp", maxMB: 4, kind: "photo",
+      remove: "Hapus gambar QRIS" }
+  };
   var SETTING_FIELDS = [];
-  SETTING_GROUPS.forEach(function (g) { g[1].forEach(function (f) { SETTING_FIELDS.push(f[0]); }); });
+  SETTING_GROUPS.forEach(function (g) { g[1].forEach(function (f) {
+    if (f[2] !== "upload") SETTING_FIELDS.push(f[0]);
+  }); });
 
   function settingsMap() {
     var m = {};
@@ -431,6 +454,41 @@
     $("#settingsFields").innerHTML = SETTING_GROUPS.map(function (g, gi) {
       var fields = g[1].map(function (f) {
         var k = f[0], label = f[1], kind = f[2], v = val(k);
+        if (kind === "upload") {
+          var up = UPLOAD_FIELDS[k], src = imgSrc(v), prev = "";
+          if (up.kind === "logo") {
+            prev = '<div class="logoprev"><span class="lg' + (src ? " has-img" : "") + '">' +
+              (src ? '<img src="' + esc(src) + '" alt="">' : esc((val("logo_text") || val("site_name") || "A").charAt(0).toUpperCase())) +
+              "</span><span><b>" + (src ? "Logo gambar aktif" : "Memakai huruf logo") +
+              "</b><small>Disarankan persegi atau PNG transparan, maks 2 MB.</small></span></div>";
+          } else if (up.kind === "audio") {
+            prev = src
+              ? '<div class="audioprev"><div class="ap-head"><span><b>Audio aktif</b>' +
+                "<small>Unggah file baru untuk mengganti</small></span></div>" +
+                '<audio controls preload="metadata" src="' + esc(src) + '"></audio></div>'
+              : '<div class="audioprev"><div class="ap-head"><span><b>Belum ada musik latar</b>' +
+                "<small>Unggah file audio agar pemutar musik tampil di situs</small></span></div></div>";
+          } else if (up.kind === "banner") {
+            var isVid = /\.(mp4|webm)$/i.test(v || "");
+            prev = src
+              ? '<div class="bannerprev"><div class="bp-media">' +
+                (isVid
+                  ? '<video src="' + esc(src) + '" autoplay loop muted playsinline></video>'
+                  : '<img src="' + esc(src) + '" alt="Banner Contact">') +
+                "</div></div>"
+              : "";
+          } else {
+            prev = src
+              ? '<div class="photoprev" style="margin-bottom:14px"><img src="' + esc(src) + '" alt=""></div>'
+              : "";
+          }
+          return prev +
+            '<label class="fld"><span>' + esc(label) + "</span>" +
+            '<input type="file" name="up_' + esc(k) + '" accept="' + up.accept + '"></label>' +
+            (src && up.remove
+              ? '<label class="chk"><input type="checkbox" name="rm_' + esc(k) + '" value="1"> ' + esc(up.remove) + "</label>"
+              : "");
+        }
         if (kind === "accent") {
           var acc = hex(v, "#ff2a2d");
           return '<div class="fld"><span>' + esc(label) + '</span><div class="accent-pick">' +
@@ -663,6 +721,16 @@
     else if (b.dataset.delMessage) del("messages", b.dataset.delMessage, "pesan");
   });
 
+  function deleteBucketFile(value) {
+    /* best-effort: hapus file lama di bucket setelah diganti/dihapus */
+    if (!value || value.indexOf("appwrite:") !== 0) return Promise.resolve();
+    var C = A.config || {};
+    return fetch(C.endpoint + "/storage/buckets/" + C.bucketId + "/files/" +
+      encodeURIComponent(value.slice(9).split(".")[0]), {
+      method: "DELETE", credentials: "include",
+      headers: { "X-Appwrite-Project": C.projectId }
+    }).catch(function () {});
+  }
   $("#settingsForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     if (state.seedMode) { toast("Mode pratinjau — sambungkan Appwrite dulu.", true); return; }
@@ -673,7 +741,34 @@
       else if (v) jobs.push(A.create("settings", { k: k, v: v }));
     });
     var msg = $("#settingsMsg"); msg.textContent = "Menyimpan…";
-    Promise.all(jobs).then(function () {
+    /* upload pengaturan: satu per satu agar pesan gagalnya jelas */
+    var chain = Promise.resolve();
+    Object.keys(UPLOAD_FIELDS).forEach(function (k) {
+      var up = UPLOAD_FIELDS[k];
+      var input = ev.target.querySelector('[name="up_' + k + '"]');
+      var file = input && input.files && input.files[0];
+      var remove = !!fd.get("rm_" + k);
+      if (!file && !remove) return;
+      chain = chain.then(function () {
+        var old = m[k] ? m[k].v : "";
+        function save(v) {
+          var p = (m[k] && m[k].$id)
+            ? A.update("settings", m[k].$id, { v: v })
+            : A.create("settings", { k: k, v: v });
+          return p.then(function () { return deleteBucketFile(old); });
+        }
+        if (remove && !file) return save("");
+        if (file.size > up.maxMB * 1024 * 1024)
+          throw new Error("File " + k + " maksimal " + up.maxMB + " MB.");
+        msg.textContent = "Mengunggah " + file.name + "…";
+        return A.upload(file).then(function (res) {
+          var ext = (file.name.match(/\.([a-z0-9]+)$/i) || [])[1] || "";
+          var v = "appwrite:" + res.$id + (k === "contact_banner" && ext ? "." + ext.toLowerCase() : "");
+          return save(v);
+        });
+      });
+    });
+    chain.then(function () { return Promise.all(jobs); }).then(function () {
       msg.textContent = ""; toast("Pengaturan tersimpan."); return loadAppwrite();
     }).catch(function (e) { msg.textContent = "Gagal: " + e.message; });
   });

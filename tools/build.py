@@ -428,6 +428,40 @@ tpl = tpl.replace('<script src="assets/folio.js"></script>',
                   '<script src="assets/folio.js"></script>')
 tpl = tpl.replace('href="admin/"', 'href="admin.html"')
 tpl = tpl.replace("<?php endif; ?>", "")
+
+# pratinjau link (OG/Twitter) + favicon: gambar 1200x630 di bucket Appwrite
+OG_IMG = ("https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c"
+          "/files/6b30a811ee44ad0f489d/view?project=6b30710500153c579f77")
+tpl = re.sub(r'<meta property="og:image" content="[^"]*">',
+    '<meta property="og:url" content="https://portofolioaaby.my.id/">\n'
+    f'<meta property="og:site_name" content="{e(site)}">\n'
+    f'<meta property="og:image" content="{OG_IMG}">\n'
+    '<meta property="og:image:width" content="1200">\n'
+    '<meta property="og:image:height" content="630">\n'
+    f'<meta property="og:image:alt" content="{e(site)} — Portofolio">\n'
+    '<meta name="twitter:card" content="summary_large_image">\n'
+    f'<meta name="twitter:title" content="{e(site)} — Portofolio">\n'
+    f'<meta name="twitter:description" content="{e(S("tagline"))}">\n'
+    f'<meta name="twitter:image" content="{OG_IMG}">\n'
+    '<link rel="canonical" href="https://portofolioaaby.my.id/">', tpl, count=1)
+tpl = re.sub(r'(<link rel="icon" href="[^"]*">)',
+             r'\1\n<link rel="apple-touch-icon" href="uploads/' + e(logo_f) + '">', tpl, count=1)
+# penanda aset pengaturan agar assets/settings-live.js bisa menukar file
+# hasil upload panel admin (logo/foto/banner/QRIS/musik) tanpa rebuild
+if photo:
+    tpl = tpl.replace(f'<img src="uploads/{e(photo)}"',
+                      f'<img data-setting="owner_photo" src="uploads/{e(photo)}"')
+if banner:
+    tpl = tpl.replace(f'<video src="uploads/{e(banner)}"',
+                      f'<video data-setting="contact_banner" src="uploads/{e(banner)}"')
+    tpl = tpl.replace(f'<img class="ct-live-img" src="uploads/{e(banner)}"',
+                      f'<img data-setting="contact_banner" class="ct-live-img" src="uploads/{e(banner)}"')
+if qris:
+    tpl = tpl.replace(f'<img src="uploads/{e(qris)}"',
+                      f'<img data-setting="donate_qris" src="uploads/{e(qris)}"')
+tpl = tpl.replace('<script src="assets/folio.js"></script>',
+                  '<script src="assets/folio.js"></script>\n'
+                  '<script src="assets/settings-live.js"></script>')
 leftovers = re.findall(r"<\?.{0,80}", tpl)
 assert not leftovers, leftovers
 
@@ -449,8 +483,9 @@ seed = {
 
 # ---------- aset & media ----------
 (OUT / "assets").mkdir(exist_ok=True)
-for f in ("folio.css", "admin.css"):
-    shutil.copy(SRC / "assets" / f, OUT / "assets" / f)
+shutil.copy(SRC / "assets" / "folio.css", OUT / "assets" / "folio.css")
+# admin.css TIDAK disalin: panel admin baru sudah menyimpang dari CSS lama
+# (fix [hidden]/dock/ukuran kartu); menimpanya akan menghidupkan bug lama.
 folio_js = (SRC / "assets/folio.js").read_text(encoding="utf-8")
 folio_js = folio_js.replace(
     "function send(fd) { return post('api.php', fd).catch(function () { return post('api.php?i=1', fd); }); }",
