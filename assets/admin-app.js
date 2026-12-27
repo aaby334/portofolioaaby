@@ -398,7 +398,7 @@
       ["about_title", "Judul bagian Tentang (mis. Halo Semuanya!)"],
       ["project_intro", "Teks pengantar halaman Project", "area"],
       ["order_status", "Badge status order di hero (mis. Open order; isi - untuk menyembunyikan)"],
-      ["price_list", "Harga jasa (tampil di folder karya), satu jasa per baris: Nama | Harga (mis. Poster | Rp50.000)", "area"],
+      ["price_list", "Harga jasa (tampil di folder karya), satu jasa per baris: Nama | ~Harga normal~ Harga promo | Estimasi | Catatan (mis. Poster Film | ~Rp20.000–60.000~ Rp12.000–36.000 | 1-5 hari | Basic/Standard/Premium · promo 10 klien pertama −40%)", "area"],
       ["eta_text", "Teks estimasi pengerjaan di teks berjalan (mis. Estimasi pengerjaan 1-3 hari)"],
       ["role_words", "Kata peran / role (pisahkan koma)"]]],
     ["Tentang & Skill (Logo + Persentase)", [

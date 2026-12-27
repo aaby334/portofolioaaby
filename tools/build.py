@@ -349,12 +349,16 @@ def render_reviews():
 # (diisi lewat panel admin; assets/settings-live.js juga memperbaruinya tanpa rebuild).
 # Belum ada data harga dari pengguna -> kartu bawaan TANPA angka karangan ("Tanya harga").
 # Estimasi desain 1-3 hari adalah fakta pengguna (satu desain butuh 1-3 hari).
+# Harga normal Basic/Standard/Premium; promo 10 klien pertama -40% desain, -30% website.
+# Format harga: ~normal~ promo (tanda ~..~ dirender coret).
 DEFAULT_SERVICES = [
-    ("Poster", "", "1-3 hari", "Poster promosi, event, dan fan-made. File siap posting dan siap cetak."),
-    ("Carousel Instagram", "", "1-3 hari", "Carousel edukasi dan promosi dengan cover folder khas Aaby."),
-    ("Thumbnail", "", "1-3 hari", "Thumbnail YouTube dan cover konten yang mencolok di feed."),
-    ("Desain Social Media", "", "1-3 hari", "Feed, story, dan materi promosi brand atau toko."),
-    ("Pembuatan Website", "", "sesuai kebutuhan", "Website portofolio dan profil usaha, seperti situs ini."),
+    ("Poster Film", "~Rp20.000–60.000~ Rp12.000–36.000", "1-5 hari", "Basic/Standard/Premium · promo 10 klien pertama −40%"),
+    ("Manipulasi", "~Rp15.000–50.000~ Rp9.000–30.000", "1-5 hari", "Basic/Standard/Premium · promo 10 klien pertama −40%"),
+    ("Poster Promosi", "~Rp15.000–50.000~ Rp9.000–30.000", "1-5 hari", "Basic/Standard/Premium · promo 10 klien pertama −40%"),
+    ("Carousel Instagram", "~Rp25.000–75.000~ Rp15.000–45.000", "1-5 hari", "Basic/Standard/Premium · promo 10 klien pertama −40%"),
+    ("Thumbnail", "~Rp10.000–35.000~ Rp6.000–21.000", "1-5 hari", "Basic/Standard/Premium · promo 10 klien pertama −40%"),
+    ("Desain Social Media", "~Rp10.000–35.000~ Rp6.000–21.000", "1-5 hari", "Feed/Story Basic/Standard/Premium · promo 10 klien pertama −40%"),
+    ("Pembuatan Website", "~Rp350.000–1.500.000~ Rp245.000–1.050.000", "sesuai kebutuhan", "Basic/Standard/Premium · promo 10 klien pertama −30%"),
 ]
 def parse_services():
     rows = []
@@ -369,15 +373,22 @@ def service_for(cat):
     rules=[("carousel","Carousel Instagram"),("thumbnail","Thumbnail"),
            ("website","Pembuatan Website"),("web ","Pembuatan Website"),
            ("social","Desain Social Media"),("sosmed","Desain Social Media"),
-           ("feed","Desain Social Media"),("story","Desain Social Media")]
-    want=next((s for k,s in rules if k in c),"Poster")
+           ("feed","Desain Social Media"),("story","Desain Social Media"),
+           ("film","Poster Film"),("manipul","Manipulasi"),
+           ("promosi","Poster Promosi"),("merch","Poster Promosi"),
+           ("flyer","Poster Promosi"),("peringatan","Poster Promosi")]
+    want=next((s for k,s in rules if k in c),"Poster Promosi")
     for row in parse_services():
         if row[0].lower()==want.lower(): return row
     return (want,"","1-3 hari","")
+def price_html(price):
+    # "~normal~ promo" -> harga normal coret + harga promo
+    return re.sub(r"~([^~]+)~", r"<s>\1</s>", e(price)) if price else "Tanya harga"
 def price_label(cat, cls):
-    name,price,eta,_=service_for(cat)
+    name,price,eta,note=service_for(cat)
     return (f'<span class="{cls}" data-service="{e(name)}">'
-            f'<b class="pl-price">{e(price) if price else "Tanya harga"}</b></span>')
+            f'<b class="pl-price">{price_html(price)}</b>'
+            f'<small class="pl-note">{e(note)}</small></span>')
 
 def render_donate():
     if not has_qris and not donate_methods:
@@ -506,15 +517,15 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227s")
-tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227s")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227t")
+tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227t")
 folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
 tpl = tpl.replace("<?= json_encode(ic('play'), JSON_HEX_TAG) ?>", json.dumps(ic("play")))
 tpl = tpl.replace("<?= json_encode(ic('pause'), JSON_HEX_TAG) ?>", json.dumps(ic("pause")))
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227s"></script>',
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227t"></script>',
                   '<script src="assets/config.js"></script>\n<script src="assets/appwrite.js"></script>\n'
-                  '<script src="assets/folio.js?v=20261227s"></script>')
+                  '<script src="assets/folio.js?v=20261227t"></script>')
 tpl = tpl.replace('href="admin/"', 'href="admin.html"')
 tpl = tpl.replace("<?php endif; ?>", "")
 
@@ -548,9 +559,9 @@ if banner:
 if qris:
     tpl = tpl.replace(f'<img src="uploads/{e(qris)}"',
                       f'<img data-setting="donate_qris" src="uploads/{e(qris)}"')
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227s"></script>',
-                  '<script src="assets/folio.js?v=20261227s"></script>\n'
-                  '<script src="assets/settings-live.js?v=20261227s"></script>')
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227t"></script>',
+                  '<script src="assets/folio.js?v=20261227t"></script>\n'
+                  '<script src="assets/settings-live.js?v=20261227t"></script>')
 if wa:
     wa_text = quote("Halo kak, saya mau order desain")
     wa_btn = (f'<a class="wa-float" href="https://wa.me/{wa}?text={wa_text}" target="_blank" '
@@ -565,7 +576,7 @@ assert not leftovers, leftovers
 # ---------- SEO (audit 2026-12-27): title/meta keyword, satu H1, alt, JSON-LD ----------
 SEO_TITLE = "Jasa Desain Poster Film & Manipulasi \u2014 Aaby Graphic Designer"
 SEO_DESC = ("Jasa desain poster film, manipulasi foto, poster promosi & carousel Instagram "
-            "mulai Rp5.000. Estimasi pengerjaan 1-5 hari. Order via WhatsApp.")
+            "mulai Rp6.000 (promo 10 klien pertama). Estimasi pengerjaan 1-5 hari. Order via WhatsApp.")
 tpl = re.sub(r"<title>[^<]*</title>", f"<title>{e(SEO_TITLE)}</title>", tpl, count=1)
 tpl = re.sub(r'<meta name="description" content="[^"]*">',
              f'<meta name="description" content="{e(SEO_DESC)}">', tpl, count=1)
@@ -585,15 +596,17 @@ tpl = tpl.replace('<div class="lb-photo"><img alt=""></div>',
 _ld = {"@context": "https://schema.org", "@graph": [
   {"@type": "ProfessionalService", "@id": "https://portofolioaaby.my.id/#usaha",
    "name": "Aaby Graphic Designer", "url": "https://portofolioaaby.my.id/",
-   "image": OG_IMG, "description": SEO_DESC, "priceRange": "Rp5.000",
+   "image": OG_IMG, "description": SEO_DESC, "priceRange": "Rp6.000–Rp1.050.000",
    "telephone": ("+" + wa) if wa else None, "areaServed": "ID",
    "sameAs": [f"https://instagram.com/{ig}"] if ig else [],
    "founder": {"@id": "https://portofolioaaby.my.id/#orang"},
+   # harga promo Basic (10 klien pertama); normal Basic/Standard/Premium di folder karya
    "makesOffer": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": n},
-                   "price": "5000", "priceCurrency": "IDR"}
-                  for n in ("Poster Film", "Manipulasi Desain", "Poster Promosi",
-                            "Carousel Instagram", "Thumbnail", "Desain Social Media",
-                            "Pembuatan Website")]},
+                   "price": pr, "priceCurrency": "IDR"}
+                  for n, pr in (("Poster Film", "12000"), ("Manipulasi Desain", "9000"),
+                            ("Poster Promosi", "9000"), ("Carousel Instagram", "15000"),
+                            ("Thumbnail", "6000"), ("Desain Social Media", "6000"),
+                            ("Pembuatan Website", "245000"))]},
   {"@type": "Person", "@id": "https://portofolioaaby.my.id/#orang",
    "name": owner, "jobTitle": "Graphic Designer",
    "url": "https://portofolioaaby.my.id/",
@@ -601,7 +614,7 @@ _ld = {"@context": "https://schema.org", "@graph": [
   {"@type": "FAQPage", "mainEntity": [
     {"@type": "Question", "name": "Berapa harga jasa desain di Aaby Graphic Designer?",
      "acceptedAnswer": {"@type": "Answer", "text":
-       "Harga jasa desain mulai Rp5.000 untuk poster film, manipulasi desain, poster promosi, carousel Instagram, thumbnail, desain social media, dan pembuatan website."}},
+       "Promo 10 klien pertama: desain diskon 40%, website diskon 30%. Harga promo Basic–Premium: poster film Rp12.000–36.000, manipulasi & poster promosi Rp9.000–30.000, carousel Instagram Rp15.000–45.000, thumbnail & feed/story Rp6.000–21.000, website Rp245.000–1.050.000."}},
     {"@type": "Question", "name": "Berapa lama estimasi pengerjaan desain?",
      "acceptedAnswer": {"@type": "Answer", "text":
        "Estimasi pengerjaan kurang lebih 1-5 hari, tergantung jenis dan kerumitan desain."}},

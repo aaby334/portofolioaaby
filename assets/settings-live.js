@@ -50,7 +50,13 @@
         var p = svc[String(el.getAttribute("data-service") || "").toLowerCase()];
         if (!p) return;
         var pr = el.querySelector(".pl-price");
-        if (pr) pr.textContent = p[1] || "Tanya harga";
+        if (pr) { /* "~normal~ promo" -> coret + promo, teks di-escape dulu */
+          var esc = document.createElement("div");
+          esc.textContent = p[1] || "Tanya harga";
+          pr.innerHTML = esc.innerHTML.replace(/~([^~]+)~/g, "<s>$1</s>");
+        }
+        var nt = el.querySelector(".pl-note");
+        if (nt && p[3]) nt.textContent = p[3];
       });
     }
 
