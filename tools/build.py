@@ -314,14 +314,18 @@ def render_skills():
 def render_gallery():
     if not books or not albums:
         return '<div class="gf-empty"><p class="muted">Belum ada karya. Tambahkan lewat panel admin.</p></div>'
+    pc_units = '<span class="pc-unit"><b data-pc="d">--</b><small>Hari</small></span><span class="pc-unit"><b data-pc="h">--</b><small>Jam</small></span><span class="pc-unit"><b data-pc="m">--</b><small>Menit</small></span><span class="pc-unit"><b data-pc="s">--</b><small>Detik</small></span>'
     cd = ('<div class="promo-countdown" id="promoCountdown" role="timer" aria-live="off">'
-          f'<strong class="pc-title">{e(PROMO["text"])} berakhir dalam</strong>'
-          '<span class="pc-time" id="promoCountdownTime">\u2026</span>'
-          f'<small class="pc-sub">Desain \u2212{PROMO["design"]}% \u00b7 Website \u2212{PROMO["web"]}% \u00b7 s.d. 31 Jan 2027</small></div>'
+          f'<span class="pc-badge">\u2212{PROMO["design"]}%</span>'
+          '<span class="pc-head"><strong class="pc-title">'
+          f'{e(PROMO["text"])}</strong>'
+          f'<small class="pc-sub">Desain \u2212{PROMO["design"]}% \u00b7 Website \u2212{PROMO["web"]}% \u00b7 s.d. 31 Jan 2027</small></span>'
+          f'<span class="pc-units" id="promoCountdownTime">{pc_units}</span></div>'
           if promo_active() else
           '<div class="promo-countdown" id="promoCountdown" role="timer" hidden>'
-          '<strong class="pc-title"></strong><span class="pc-time" id="promoCountdownTime"></span>'
-          '<small class="pc-sub"></small></div>')
+          '<span class="pc-badge"></span><span class="pc-head">'
+          '<strong class="pc-title"></strong><small class="pc-sub"></small></span>'
+          f'<span class="pc-units" id="promoCountdownTime">{pc_units}</span></div>')
     out = [cd + '<div class="folders-stage" id="foldersStage"><div class="gf-grid gf-albums" id="gfAlbums">']
     for ai, (cat, al) in enumerate(albums.items()):
         alb = [b for b in books if b["cat"] == cat]
@@ -601,8 +605,8 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227y")
-tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227y")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227z")
+tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227z")
 FOLIO["wa"] = wa
 FOLIO["services"] = [list(r) for r in parse_services()]
 FOLIO["promo"] = PROMO
@@ -610,9 +614,9 @@ folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
 tpl = tpl.replace("<?= json_encode(ic('play'), JSON_HEX_TAG) ?>", json.dumps(ic("play")))
 tpl = tpl.replace("<?= json_encode(ic('pause'), JSON_HEX_TAG) ?>", json.dumps(ic("pause")))
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227y"></script>',
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227z"></script>',
                   '<script src="assets/config.js"></script>\n<script src="assets/appwrite.js"></script>\n'
-                  '<script src="assets/folio.js?v=20261227y"></script>')
+                  '<script src="assets/folio.js?v=20261227z"></script>')
 tpl = tpl.replace('href="admin/"', 'href="admin.html"')
 tpl = tpl.replace("<?php endif; ?>", "")
 
@@ -646,9 +650,9 @@ if banner:
 if qris:
     tpl = tpl.replace(f'<img src="uploads/{e(qris)}"',
                       f'<img data-setting="donate_qris" src="uploads/{e(qris)}"')
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227y"></script>',
-                  '<script src="assets/folio.js?v=20261227y"></script>\n'
-                  '<script src="assets/settings-live.js?v=20261227y"></script>')
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227z"></script>',
+                  '<script src="assets/folio.js?v=20261227z"></script>\n'
+                  '<script src="assets/settings-live.js?v=20261227z"></script>')
 # Tombol WA melayang dihapus atas permintaan pengguna; order via tombol
 # "Order Sekarang" di lightbox karya.
 leftovers = re.findall(r"<\?.{0,80}", tpl)
@@ -767,11 +771,18 @@ with open(OUT / "assets" / "folio.css", "a", encoding="utf-8") as _f:
 .gf-open-price .pl-promo{font-size:20px}
 .gf-open-price .pl-note{display:block;margin-top:4px;max-width:560px}
 @media(max-width:759px){.gf-stack{width:48%;bottom:42%}.pl-promo{font-size:14px}.gf-open-price .pl-promo{font-size:18px}}
-.promo-countdown{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;margin:0 auto 22px;padding:14px 20px;max-width:560px;border:1.5px dashed var(--accent);border-radius:16px;background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.promo-countdown{display:flex;align-items:center;gap:14px;margin:0 0 22px;padding:12px 16px;border-radius:18px;background:#201e1f;color:#fafafa;box-shadow:0 14px 30px -18px rgba(32,30,31,.55)}
 .promo-countdown[hidden]{display:none}
-.pc-title{font:700 15px/1.3 "Inter Tight",sans-serif}
-.pc-time{font:800 clamp(20px,5vw,28px)/1.2 "Inter Tight",sans-serif;color:var(--accent);font-variant-numeric:tabular-nums}
-.pc-sub{font:500 12.5px/1.4 Inter,sans-serif;color:var(--gf-label-sub)}
+.pc-badge{flex:none;background:linear-gradient(135deg,#54c6eb,#2f9fd8);color:#fff;font:800 15px/1 "Inter Tight",sans-serif;padding:10px 12px;border-radius:12px}
+.pc-head{display:flex;flex-direction:column;gap:2px;min-width:0;margin-right:auto}
+.pc-title{font:700 15px/1.2 "Inter Tight",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-sub{font:500 12px/1.35 Inter,sans-serif;color:rgba(250,250,250,.65)}
+.pc-units{display:flex;gap:6px;flex:none}
+.pc-unit{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:52px;padding:7px 4px 6px;border-radius:12px;background:rgba(250,250,250,.08);box-shadow:inset 0 0 0 1px rgba(84,198,235,.35)}
+.pc-unit b{font:800 19px/1 "Inter Tight",sans-serif;color:#6ed6fd;font-variant-numeric:tabular-nums}
+.pc-unit small{font:600 9.5px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(250,250,250,.55)}
+@media(max-width:640px){.promo-countdown{flex-wrap:wrap;gap:10px;padding:12px}.pc-units{width:100%}.pc-unit{flex:1;min-width:0}.pc-title{font-size:14px}}
+@media(min-width:1000px){.wrap{width:min(1240px,calc(100% - 2 * clamp(24px,4vw,64px)))}.promo-countdown{padding:14px 20px;border-radius:20px}.pc-badge{font-size:17px;padding:12px 14px}.pc-title{font-size:17px}.pc-sub{font-size:13px}.pc-unit{min-width:64px;padding:9px 6px 8px}.pc-unit b{font-size:23px}.gf-row{gap:28px;grid-auto-columns:calc((100% - 84px)/4)}.gf-title{font-size:16px}.gp-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:28px}}
 .lb-actions{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}
 .lb-order{height:46px;padding:0 24px;background:#1ebe5d;border-color:transparent;color:#fff;font-size:15px;font-weight:700;box-shadow:0 10px 24px -10px rgba(30,190,93,.8)}
 .lb-order:hover{border-color:transparent;background:#17a94f}

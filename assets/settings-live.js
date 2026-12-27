@@ -107,13 +107,21 @@
       box.hidden = !active;
       if (active) {
         var title = box.querySelector(".pc-title"), sub = box.querySelector(".pc-sub");
-        if (title) title.textContent = promo.text + " berakhir dalam";
+        if (title) title.textContent = promo.text;
+        var badge = box.querySelector(".pc-badge");
+        if (badge) badge.textContent = "\u2212" + promo.design + "%";
         if (sub) sub.textContent = "Desain \u2212" + promo.design + "% \u00b7 Website \u2212" +
           promo.web + "% \u00b7 s.d. " + endLabel();
         var left = Math.max(0, Math.floor((promoEndMs() - Date.now()) / 1000));
         var d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600),
             m = Math.floor(left % 3600 / 60), sec = left % 60;
-        if (time) time.textContent = d + " hari " + h + " jam " + m + " menit " + sec + " detik";
+        var vals = { d: d, h: h, m: m, s: sec };
+        box.querySelectorAll("[data-pc]").forEach(function (el) {
+          var v = vals[el.getAttribute("data-pc")];
+          el.textContent = (v < 10 ? "0" : "") + v;
+        });
+        if (time) time.setAttribute("aria-label",
+          d + " hari " + h + " jam " + m + " menit " + sec + " detik");
       }
     }
     if (wasActive !== active) { wasActive = active; applyPrices(); }
