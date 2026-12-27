@@ -833,3 +833,4 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .lb-order{height:46px;padding:0 24px;background:#1ebe5d;border-color:transparent;color:#fff;font-size:15px;font-weight:700;box-shadow:0 10px 24px -10px rgba(30,190,93,.8)}
 .lb-order:hover{border-color:transparent;background:#17a94f}
 .lb-share{width:46px;height:46px;padding:0;justify-content:center;margin-top:0}
+.new-badge{position:absolute;top:8px;right:8px;z-index:3;background:var(--accent);color:#fff;font:700 11px/1 Inter,sans-serif;letter-spacing:.03em;padding:6px 10px;border-radius:99px;box-shadow:0 4px 14px -4px rgba(0,0,0,.45);pointer-events:none}

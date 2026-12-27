@@ -95,7 +95,7 @@ try:
     _norm = [{"id": r.get("legacy_id") or 0, "title": r["title"],
               "category": r.get("category") or "", "description": r.get("description") or "",
               "image": r.get("image") or "", "sort": r.get("sort") or 0,
-              "created": str(r.get("$createdAt") or "")[:10] or "2026-01-01",
+              "created": str(r.get("$createdAt") or "") or "2026-01-01",
               "cover_color": r.get("cover_color") or "", "spine_color": r.get("spine_color") or "",
               "paper_color": r.get("paper_color") or "#fbf8f1"}
              for r in _rows]
@@ -105,6 +105,22 @@ try:
         print(f"works dari Appwrite: {len(works)}")
 except Exception as _ex:
     print("works Appwrite gagal, pakai SQL:", _ex)
+# Aturan permanen: karya baru otomatis tampil paling awal. Urutan karya =
+# terbaru dulu (tanggal dibuat, lalu id); folder yang baru diupdate naik ke
+# posisi pertama Album Karya karena album dibangun mengikuti urutan ini, dan
+# karya terbaru di dalam folder juga pertama. Badge "Baru" untuk batch upload
+# terakhir (karya yang dibuat <=1 jam dari karya paling baru) + foldernya.
+from datetime import datetime as _dt, timedelta as _td
+def _work_ts(w):
+    t = str(w.get("created") or "").replace("Z", "+00:00")
+    try: return _dt.fromisoformat(t)
+    except ValueError:
+        try: return _dt.strptime(t[:10], "%Y-%m-%d")
+        except ValueError: return _dt.min
+works = sorted(works, key=lambda w: (_work_ts(w), w["id"]), reverse=True)
+_latest = _work_ts(works[0]) if works else _dt.min
+new_ids = {w["id"] for w in works if _latest - _work_ts(w) <= _td(hours=1)}
+print("karya terbaru:", [w["title"] for w in works[:3]], "| badge Baru:", len(new_ids))
 reviews_all = sorted(tables.get("reviews", []), key=lambda r: -r["id"])
 reviews = [r for r in reviews_all if r["approved"] == 1][:30]
 
@@ -180,7 +196,8 @@ def logo_mark(cls="lg"):
 albums = {}
 for w in works:
     c = (w["category"] or "").strip() or "Lainnya"
-    albums.setdefault(c, {"n": 0, "imgs": [], "desc": "", "cols": []})
+    albums.setdefault(c, {"n": 0, "imgs": [], "desc": "", "cols": [], "new": False})
+    if w["id"] in new_ids: albums[c]["new"] = True
     albums[c]["n"] += 1
     if len(albums[c]["imgs"]) < 3:
         albums[c]["imgs"].append(w["image"]); albums[c]["cols"].append(folio_hex(w.get("cover_color"), "#e9e5db"))
@@ -196,7 +213,7 @@ for i, w in enumerate(works):
         "cat": (w["category"] or "").strip() or "Lainnya",
         "desc": w["description"] or "",
         "year": str(w["created"])[:4] if w["created"] else str(YEAR),
-        "sort": w["sort"], "img": "uploads/" + basename(w["image"]),
+        "sort": w["sort"], "new": w["id"] in new_ids, "img": "uploads/" + basename(w["image"]),
         "t": {str(tw): thumb(w["image"], tw) for tw in (900, 300, 200, 160, 120)},
         "cover": cover, "spine": folio_hex(w.get("spine_color"), folio_darken(cover, .18)),
         "paper": folio_hex(w.get("paper_color"), "#fbf8f1"),
@@ -304,7 +321,8 @@ def render_gallery():
         out.append(f'<article class="gf-item gf-album" data-album="{e(cat)}" data-total="{al["n"]}" '
                    f'style="--delay:{min(ai*70,560)}ms" tabindex="0" role="button" '
                    f'aria-label="Buka album {e(cat)} ({al["n"]} karya)"><div class="gf-folder">'
-                   f'<div class="gf-back" aria-hidden="true"><span class="gf-tab">{ai+1:02d}</span></div>'
+                   + ('<span class="new-badge">Baru</span>' if al["new"] else '')
+                   + f'<div class="gf-back" aria-hidden="true"><span class="gf-tab">{ai+1:02d}</span></div>'
                    f'<div class="gf-stack is-fan">')
         out.append(f'<div class="gf-poster fan-r"><img src="{e(p3["t"]["300"] or p3["img"])}" alt="{e(p3["title"])}" loading="lazy" decoding="async" draggable="false"></div>'
                    if p3 else '<span class="gf-sheet s2" aria-hidden="true"></span>')
@@ -325,8 +343,8 @@ def render_gallery():
         out.append(f'<article class="gp-card" data-id="{e(b["id"])}" data-cat="{e(b["cat"])}" data-img="{e(b["img"])}" '
                    f'data-title="{e(b["title"])}" data-desc="{e(b["desc"])}" data-year="{e(b["year"])}" '
                    f'style="--c:{e(b["cover"])}" tabindex="0" role="button" aria-label="Lihat poster {e(b["title"])}">'
-                   f'<div class="gp-frame"><img src="{e(img900)}" srcset="{e(img300)} 300w, {e(img900)} 900w" '
-                   f'sizes="(max-width:759px) 46vw, 280px" alt="{e(b["title"])}" loading="lazy" decoding="async" draggable="false"></div>'
+                   f'<div class="gp-frame">' + ('<span class="new-badge">Baru</span>' if b["new"] else '') + f'<img src="{e(img900)}" srcset="{e(img300)} 300w, {e(img900)} 900w" '
+                   + f'sizes="(max-width:759px) 46vw, 280px" alt="{e(b["title"])}" loading="lazy" decoding="async" draggable="false"></div>'
                    f'<div class="gp-info"><b>{e(b["title"])}</b><small>{e(b["year"])}</small></div>' + price_label(b["cat"],"gp-price") + '</article>')
     out.append("</div></div></div>")
     return "".join(out)
@@ -544,17 +562,17 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227v")
-tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227v")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227w")
+tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227w")
 FOLIO["wa"] = wa
 FOLIO["services"] = [list(r) for r in parse_services()]
 folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
 tpl = tpl.replace("<?= json_encode(ic('play'), JSON_HEX_TAG) ?>", json.dumps(ic("play")))
 tpl = tpl.replace("<?= json_encode(ic('pause'), JSON_HEX_TAG) ?>", json.dumps(ic("pause")))
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227v"></script>',
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227w"></script>',
                   '<script src="assets/config.js"></script>\n<script src="assets/appwrite.js"></script>\n'
-                  '<script src="assets/folio.js?v=20261227v"></script>')
+                  '<script src="assets/folio.js?v=20261227w"></script>')
 tpl = tpl.replace('href="admin/"', 'href="admin.html"')
 tpl = tpl.replace("<?php endif; ?>", "")
 
@@ -588,9 +606,9 @@ if banner:
 if qris:
     tpl = tpl.replace(f'<img src="uploads/{e(qris)}"',
                       f'<img data-setting="donate_qris" src="uploads/{e(qris)}"')
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227v"></script>',
-                  '<script src="assets/folio.js?v=20261227v"></script>\n'
-                  '<script src="assets/settings-live.js?v=20261227v"></script>')
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227w"></script>',
+                  '<script src="assets/folio.js?v=20261227w"></script>\n'
+                  '<script src="assets/settings-live.js?v=20261227w"></script>')
 if wa:
     wa_text = quote("Halo kak, saya mau order desain")
     wa_btn = (f'<a class="wa-float" href="https://wa.me/{wa}?text={wa_text}" target="_blank" '
@@ -718,6 +736,7 @@ with open(OUT / "assets" / "folio.css", "a", encoding="utf-8") as _f:
 .lb-order{height:46px;padding:0 24px;background:#1ebe5d;border-color:transparent;color:#fff;font-size:15px;font-weight:700;box-shadow:0 10px 24px -10px rgba(30,190,93,.8)}
 .lb-order:hover{border-color:transparent;background:#17a94f}
 .lb-share{width:46px;height:46px;padding:0;justify-content:center;margin-top:0}
+.new-badge{position:absolute;top:8px;right:8px;z-index:3;background:var(--accent);color:#fff;font:700 11px/1 Inter,sans-serif;letter-spacing:.03em;padding:6px 10px;border-radius:99px;box-shadow:0 4px 14px -4px rgba(0,0,0,.45);pointer-events:none}
 """)
 # admin.css TIDAK disalin: panel admin baru sudah menyimpang dari CSS lama
 # (fix [hidden]/dock/ukuran kartu); menimpanya akan menghidupkan bug lama.
