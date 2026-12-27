@@ -294,7 +294,8 @@ def render_gallery():
                    f'</div></div></div></article>')
     out.append('</div><div class="gf-open" id="gfAlbumView" hidden><div class="gf-open-bar">'
                f'<button type="button" class="pill sm" id="gfBack">{ic("folder")}<span>Semua Album</span></button>'
-               '<div class="gf-open-meta"><strong id="gfAlbumTitle"></strong><small id="gfAlbumCount"></small></div></div>'
+               '<div class="gf-open-meta"><strong id="gfAlbumTitle"></strong><small id="gfAlbumCount"></small></div>'
+               '<div class="gf-open-price" id="gfAlbumPrice"></div></div>'
                '<div class="gp-grid" id="gfPosters">')
     for b in books:
         img900, img300 = b["t"]["900"] or b["img"], b["t"]["300"] or b["t"]["900"] or b["img"]
@@ -382,8 +383,11 @@ def service_for(cat):
         if row[0].lower()==want.lower(): return row
     return (want,"","1-3 hari","")
 def price_html(price):
-    # "~normal~ promo" -> harga normal coret + harga promo
-    return re.sub(r"~([^~]+)~", r"<s>\1</s>", e(price)) if price else "Tanya harga"
+    # "~normal~ promo" -> harga normal coret kecil + harga promo besar
+    if not price: return "Tanya harga"
+    m = re.match(r"~([^~]+)~\s*(.*)", price)
+    if m: return f"<s>{e(m.group(1))}</s><span class=\"pl-promo\">{e(m.group(2))}</span>"
+    return f'<span class="pl-promo">{e(price)}</span>'
 def price_label(cat, cls):
     name,price,eta,note=service_for(cat)
     return (f'<span class="{cls}" data-service="{e(name)}">'
@@ -517,15 +521,15 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227t")
-tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227t")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227u")
+tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227u")
 folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
 tpl = tpl.replace("<?= json_encode(ic('play'), JSON_HEX_TAG) ?>", json.dumps(ic("play")))
 tpl = tpl.replace("<?= json_encode(ic('pause'), JSON_HEX_TAG) ?>", json.dumps(ic("pause")))
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227t"></script>',
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227u"></script>',
                   '<script src="assets/config.js"></script>\n<script src="assets/appwrite.js"></script>\n'
-                  '<script src="assets/folio.js?v=20261227t"></script>')
+                  '<script src="assets/folio.js?v=20261227u"></script>')
 tpl = tpl.replace('href="admin/"', 'href="admin.html"')
 tpl = tpl.replace("<?php endif; ?>", "")
 
@@ -559,9 +563,9 @@ if banner:
 if qris:
     tpl = tpl.replace(f'<img src="uploads/{e(qris)}"',
                       f'<img data-setting="donate_qris" src="uploads/{e(qris)}"')
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227t"></script>',
-                  '<script src="assets/folio.js?v=20261227t"></script>\n'
-                  '<script src="assets/settings-live.js?v=20261227t"></script>')
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227u"></script>',
+                  '<script src="assets/folio.js?v=20261227u"></script>\n'
+                  '<script src="assets/settings-live.js?v=20261227u"></script>')
 if wa:
     wa_text = quote("Halo kak, saya mau order desain")
     wa_btn = (f'<a class="wa-float" href="https://wa.me/{wa}?text={wa_text}" target="_blank" '

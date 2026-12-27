@@ -53,7 +53,9 @@
         if (pr) { /* "~normal~ promo" -> coret + promo, teks di-escape dulu */
           var esc = document.createElement("div");
           esc.textContent = p[1] || "Tanya harga";
-          pr.innerHTML = esc.innerHTML.replace(/~([^~]+)~/g, "<s>$1</s>");
+          var mm = esc.innerHTML.match(/^~([^~]+)~\s*(.*)$/);
+          pr.innerHTML = mm ? "<s>" + mm[1] + "</s><span class=\"pl-promo\">" + mm[2] + "</span>"
+                            : "<span class=\"pl-promo\">" + esc.innerHTML + "</span>";
         }
         var nt = el.querySelector(".pl-note");
         if (nt && p[3]) nt.textContent = p[3];
