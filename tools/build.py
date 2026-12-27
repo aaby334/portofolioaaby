@@ -417,7 +417,7 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227f")
 tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js")
 folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)

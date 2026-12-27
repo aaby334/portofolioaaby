@@ -291,8 +291,16 @@ a.dstat:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--ac
 .winfo{display:flex;flex-direction:column;gap:2px;min-width:0}
 .winfo b{font:600 15.5px/1.2 "Inter Tight",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .winfo small{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wacts{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:6px;border-top:1px solid var(--line);flex-wrap:wrap}
-.wacts .js-edit{margin-left:auto}
+/* Tombol kartu karya: dua baris grid sejajar (−/+ di atas, Edit/Hapus di bawah),
+   semua sama lebar & tinggi 40px supaya rapi dan gampang ditekan di HP. */
+.wacts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.wacts .icon-b{width:100%;height:40px;border-radius:12px;background:color-mix(in srgb,var(--paper) 68%,transparent);font:600 17px/1 Inter,sans-serif;backdrop-filter:blur(6px)}
+.wacts .icon-b:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--accent)}
+.wacts .btn{width:100%;min-height:40px;padding:0 8px;border-radius:12px;gap:6px}
+.wacts .btn svg{flex:none}
+.wacts .btn.ghost{background:color-mix(in srgb,var(--paper) 68%,transparent);border-color:var(--line);backdrop-filter:blur(6px)}
+.wacts .btn.ghost:hover{border-color:var(--ink)}
+.wacts .icon-b:active,.wacts .btn:active{transform:scale(.97)}
 .empty-filter{text-align:center;color:var(--mute);padding:28px 12px}
 
 /* ---------- Ulasan & Pesan ---------- */
@@ -396,7 +404,7 @@ a.dstat:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--ac
   .row2{grid-template-columns:1fr;gap:0}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .wcard{padding:10px}
-  .wacts{gap:4px}
+  .wacts{gap:6px}
   .icon-b{width:36px;height:36px}
   .btn{min-height:44px}
   .btn.sm{min-height:36px}
@@ -421,3 +429,8 @@ a.dstat:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--ac
 .pj-sum small{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pj-edit{display:flex;flex-direction:column;gap:12px;padding:6px 16px 8px}
 .pj-admin>form.inl{padding:0 16px 16px}
+/* Tombol kartu Project: pola sama dengan kartu karya — grid sejajar, tinggi seragam. */
+.pj-acts{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:6px}
+.pj-acts .btn{width:100%;min-height:42px;padding:0 8px;border-radius:12px}
+.pj-acts .upload-msg{grid-column:1/-1}
+.pj-acts .upload-msg:empty{display:none}

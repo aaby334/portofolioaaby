@@ -693,8 +693,10 @@ body:not(.r-home) .tb-l{opacity:0;pointer-events:none}
   /* Album HP/iOS: 3 baris, geser mandiri */
   .folders-stage{padding:4px 0 12px}
   .folders-stage.is-album-open{padding-top:4px}
-  .gf-grid{gap:8px}
-  .gf-row{grid-auto-columns:calc((100% - 24px) / 3);gap:12px;padding:16px 12px 4px;margin:0 -12px;
+  .gf-grid{gap:12px}
+  /* Folder diperbesar di HP: ±2,25 folder terlihat per baris (sebelumnya 3),
+     folder berikutnya mengintip sebagai petunjuk bisa digeser. */
+  .gf-row{grid-auto-columns:min(calc((100% - 12px) / 2.25),200px);gap:12px;padding:16px 12px 6px;margin:0 -12px;
     scroll-padding-left:12px;scroll-snap-type:x mandatory}
   .gf-tab{font-size:0;padding:0}
   .gf-stack{width:54%;bottom:22%}
@@ -703,8 +705,8 @@ body:not(.r-home) .tb-l{opacity:0;pointer-events:none}
   .gf-front{border-radius:10px 10px 12px 12px}
   .gf-poster,.gf-sheet{border-radius:6px}
   .gp-frame{border-radius:10px}
-  .gf-label{left:8px;right:8px;bottom:8px;gap:2px}
-  .gf-title{font-size:12px;line-height:1.15}
+  .gf-label{left:10px;right:10px;bottom:10px;gap:2px}
+  .gf-title{font-size:13px;line-height:1.15}
   .gf-count{font-size:11px}
   .gp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
   .gp-info b{font-size:13px}

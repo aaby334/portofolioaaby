@@ -281,8 +281,8 @@
           '<div class="wacts">' +
             '<button type="button" class="icon-b" data-sort-work="' + esc(docId(w)) + '" data-delta="-1" title="Geser lebih awal (urutan -1)" aria-label="Urutan minus">−</button>' +
             '<button type="button" class="icon-b" data-sort-work="' + esc(docId(w)) + '" data-delta="1" title="Geser lebih akhir (urutan +1)" aria-label="Urutan plus">+</button>' +
-            '<button type="button" class="btn sm ghost js-edit" data-edit-work="' + esc(docId(w)) + '">Edit</button>' +
-            '<button type="button" class="btn sm d" data-del-work="' + esc(docId(w)) + '">Hapus</button>' +
+            '<button type="button" class="btn sm ghost js-edit" data-edit-work="' + esc(docId(w)) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Edit</button>' +
+            '<button type="button" class="btn sm d" data-del-work="' + esc(docId(w)) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Hapus</button>' +
           "</div>") +
         "</article>";
     }).join("");
@@ -313,7 +313,7 @@
               '<label class="fld"><span>Ganti gambar manual</span><input type="file" name="imageFile" accept="image/jpeg,image/png,image/webp,image/gif"></label>' +
             "</div>" +
             '<label class="chk"><input type="checkbox" name="visible"' + (p.visible ? " checked" : "") + "> Tampil di situs</label>" +
-            '<div class="rc-acts">' +
+            '<div class="rc-acts pj-acts">' +
               '<button class="btn sm primary" type="submit">Simpan</button>' +
               '<a class="btn sm ghost" href="' + esc(p.url) + '" target="_blank" rel="noopener">Buka tautan</a>' +
               '<button type="button" class="btn sm d" data-del-project="' + id + '">Hapus</button>' +
