@@ -82,6 +82,29 @@ try:
         print(f"projects dari Appwrite: {len(projects)} tampil")
 except Exception as _ex:
     print("projects Appwrite gagal, pakai SQL:", _ex)
+# Karya juga dikelola lewat panel admin (Appwrite): ambil baris terbaru saat
+# build supaya karya baru tampil setelah rebuild. Gagal jaringan -> SQL.
+try:
+    import urllib.request as _uq2, urllib.parse as _up2
+    _q = _up2.quote('{"method":"limit","values":[200]}')
+    _req = _uq2.Request(
+        "https://tor.cloud.appwrite.io/v1/tablesdb/6b30733b00301ea4a69d/tables/works/rows?queries[]=" + _q,
+        headers={"X-Appwrite-Project": "6b30710500153c579f77"})
+    with _uq2.urlopen(_req, timeout=30) as _r:
+        _rows = json.loads(_r.read().decode())["rows"]
+    _norm = [{"id": r.get("legacy_id") or 0, "title": r["title"],
+              "category": r.get("category") or "", "description": r.get("description") or "",
+              "image": r.get("image") or "", "sort": r.get("sort") or 0,
+              "created": str(r.get("$createdAt") or "")[:10] or "2026-01-01",
+              "cover_color": r.get("cover_color") or "", "spine_color": r.get("spine_color") or "",
+              "paper_color": r.get("paper_color") or "#fbf8f1"}
+             for r in _rows]
+    if _norm:
+        tables["works"] = _norm
+        works = sorted(_norm, key=lambda w: (w["sort"], -w["id"]))
+        print(f"works dari Appwrite: {len(works)}")
+except Exception as _ex:
+    print("works Appwrite gagal, pakai SQL:", _ex)
 reviews_all = sorted(tables.get("reviews", []), key=lambda r: -r["id"])
 reviews = [r for r in reviews_all if r["approved"] == 1][:30]
 

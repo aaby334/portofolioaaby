@@ -61,15 +61,6 @@
    "visible": 1
   },
   {
-   "id": 2,
-   "title": "Activation Alight Motion Pro",
-   "url": "https://abeecloud.vercel.app",
-   "description": "Aktivasi Alight Motion Premium lewat magic link, tanpa ribet pakai password.",
-   "image": "appwrite:6b30ad5f26dcbf56ce8e",
-   "sort": 2,
-   "visible": 1
-  },
-  {
    "id": 0,
    "title": "Aaby Ai Tool",
    "url": "https://aaby-aitool.vercel.app",
@@ -87,7 +78,7 @@
    "description": "",
    "image": "6f54497ef00d3401.jpg",
    "sort": 7,
-   "created": "2026-11-15 22:10:25",
+   "created": "2026-12-27",
    "cover_color": "#66a261",
    "spine_color": "#548550",
    "paper_color": "#fbf8f1"
@@ -99,7 +90,7 @@
    "description": "",
    "image": "2a201d150497e82b.jpg",
    "sort": 6,
-   "created": "2026-11-15 22:11:07",
+   "created": "2026-12-27",
    "cover_color": "#65844c",
    "spine_color": "#536c3e",
    "paper_color": "#fbf8f1"
@@ -111,7 +102,7 @@
    "description": "",
    "image": "13285393d4a491d0.jpg",
    "sort": 11,
-   "created": "2026-11-15 22:21:33",
+   "created": "2026-12-27",
    "cover_color": "#a0391a",
    "spine_color": "#832f15",
    "paper_color": "#fbf8f1"
@@ -123,7 +114,7 @@
    "description": "",
    "image": "52f2b5f8dbd18900.png",
    "sort": 13,
-   "created": "2026-11-17 02:21:38",
+   "created": "2026-12-27",
    "cover_color": "#1b1e25",
    "spine_color": "#16191e",
    "paper_color": "#fbf8f1"
@@ -135,7 +126,7 @@
    "description": "",
    "image": "36f2efd8ff1c5850.jpg",
    "sort": 12,
-   "created": "2026-11-17 02:23:09",
+   "created": "2026-12-27",
    "cover_color": "#224855",
    "spine_color": "#1c3b46",
    "paper_color": "#fbf8f1"
@@ -147,7 +138,7 @@
    "description": "",
    "image": "81fb0d1601ea9bb7.jpg",
    "sort": 4,
-   "created": "2026-11-17 02:34:21",
+   "created": "2026-12-27",
    "cover_color": "#a89696",
    "spine_color": "#8a7b7b",
    "paper_color": "#fbf8f1"
@@ -159,7 +150,7 @@
    "description": "",
    "image": "a569d5a04991cc78.jpg",
    "sort": 9,
-   "created": "2026-12-13 09:15:18",
+   "created": "2026-12-27",
    "cover_color": "#b8bcbd",
    "spine_color": "#979a9b",
    "paper_color": "#fbf8f1"
@@ -171,7 +162,7 @@
    "description": "",
    "image": "06b9f541a70ae790.jpg",
    "sort": 8,
-   "created": "2026-12-13 09:16:27",
+   "created": "2026-12-27",
    "cover_color": "#af9067",
    "spine_color": "#907654",
    "paper_color": "#fbf8f1"
@@ -183,7 +174,7 @@
    "description": "",
    "image": "aa0ba96827bfc8ac.png",
    "sort": 4,
-   "created": "2026-12-13 09:17:01",
+   "created": "2026-12-27",
    "cover_color": "#9057a9",
    "spine_color": "#76478b",
    "paper_color": "#fbf8f1"
@@ -195,7 +186,7 @@
    "description": "",
    "image": "34429d77c9cc2275.jpg",
    "sort": 1,
-   "created": "2026-12-13 09:17:48",
+   "created": "2026-12-27",
    "cover_color": "#3ca1b7",
    "spine_color": "#318496",
    "paper_color": "#fbf8f1"
@@ -207,7 +198,7 @@
    "description": "",
    "image": "504346687b6d1d73.jpg",
    "sort": 3,
-   "created": "2026-12-13 09:18:25",
+   "created": "2026-12-27",
    "cover_color": "#2b5668",
    "spine_color": "#234755",
    "paper_color": "#fbf8f1"
@@ -219,7 +210,7 @@
    "description": "",
    "image": "42b51574006db8f1.jpg",
    "sort": 3,
-   "created": "2026-12-13 10:31:26",
+   "created": "2026-12-27",
    "cover_color": "#2f6586",
    "spine_color": "#27536e",
    "paper_color": "#fbf8f1"
@@ -231,7 +222,7 @@
    "description": "",
    "image": "eaf43ff4c9ad08c2.png",
    "sort": 5,
-   "created": "2026-12-13 13:38:41",
+   "created": "2026-12-27",
    "cover_color": "#8faab5",
    "spine_color": "#758b94",
    "paper_color": "#fbf8f1"
@@ -243,7 +234,7 @@
    "description": "",
    "image": "702041a9551ddb0a.jpg",
    "sort": 14,
-   "created": "2026-12-13 13:56:53",
+   "created": "2026-12-27",
    "cover_color": "#5c9068",
    "spine_color": "#4b7655",
    "paper_color": "#fbf8f1"
@@ -255,7 +246,7 @@
    "description": "",
    "image": "92abbcde16fba473.jpg",
    "sort": 16,
-   "created": "2026-12-13 14:01:07",
+   "created": "2026-12-27",
    "cover_color": "#867145",
    "spine_color": "#6e5d39",
    "paper_color": "#fbf8f1"
@@ -267,7 +258,7 @@
    "description": "",
    "image": "b55c0a201b6a9b7c.png",
    "sort": 15,
-   "created": "2026-12-13 16:35:58",
+   "created": "2026-12-27",
    "cover_color": "#1d0707",
    "spine_color": "#180606",
    "paper_color": "#fbf8f1"
@@ -279,7 +270,7 @@
    "description": "",
    "image": "7b7be356b0ce01bd.png",
    "sort": 17,
-   "created": "2026-12-13 17:15:53",
+   "created": "2026-12-27",
    "cover_color": "#f6cdcd",
    "spine_color": "#caa8a8",
    "paper_color": "#fbf8f1"
@@ -291,7 +282,7 @@
    "description": "",
    "image": "4d2080999230069c.png",
    "sort": 18,
-   "created": "2026-12-13 18:43:55",
+   "created": "2026-12-27",
    "cover_color": "#51c9e7",
    "spine_color": "#42a5bd",
    "paper_color": "#fbf8f1"
@@ -303,7 +294,7 @@
    "description": "",
    "image": "efaa918b05078503.jpg",
    "sort": 0,
-   "created": "2026-12-13 18:44:53",
+   "created": "2026-12-27",
    "cover_color": "#636361",
    "spine_color": "#515150",
    "paper_color": "#fbf8f1"
@@ -315,7 +306,7 @@
    "description": "",
    "image": "790bd09ea87136f7.jpg",
    "sort": 20,
-   "created": "2026-12-13 18:45:31",
+   "created": "2026-12-27",
    "cover_color": "#3c3936",
    "spine_color": "#312f2c",
    "paper_color": "#fbf8f1"
@@ -327,7 +318,7 @@
    "description": "",
    "image": "f23de7f51454050b.png",
    "sort": 21,
-   "created": "2026-12-13 18:46:55",
+   "created": "2026-12-27",
    "cover_color": "#4d5152",
    "spine_color": "#3f4243",
    "paper_color": "#fbf8f1"
@@ -339,7 +330,7 @@
    "description": "",
    "image": "8868d0aa741d7ab8.png",
    "sort": 22,
-   "created": "2026-12-13 18:47:44",
+   "created": "2026-12-27",
    "cover_color": "#414141",
    "spine_color": "#353535",
    "paper_color": "#fbf8f1"
@@ -351,7 +342,7 @@
    "description": "",
    "image": "35ade353c1f750c7.png",
    "sort": 23,
-   "created": "2026-12-13 18:48:29",
+   "created": "2026-12-27",
    "cover_color": "#1c285f",
    "spine_color": "#17214e",
    "paper_color": "#fbf8f1"
@@ -363,7 +354,7 @@
    "description": "",
    "image": "376787d1e7ef27dc.png",
    "sort": 24,
-   "created": "2026-12-13 18:50:04",
+   "created": "2026-12-27",
    "cover_color": "#adb6c0",
    "spine_color": "#8e959d",
    "paper_color": "#fbf8f1"
@@ -375,7 +366,7 @@
    "description": "",
    "image": "305e9b1a239f9121.jpg",
    "sort": 25,
-   "created": "2026-12-13 18:51:48",
+   "created": "2026-12-27",
    "cover_color": "#e3e6e4",
    "spine_color": "#babdbb",
    "paper_color": "#fbf8f1"
@@ -387,7 +378,7 @@
    "description": "",
    "image": "828d114c5ae1beb5.jpg",
    "sort": 26,
-   "created": "2026-12-13 18:55:00",
+   "created": "2026-12-27",
    "cover_color": "#cc5958",
    "spine_color": "#a74948",
    "paper_color": "#fbf8f1"
@@ -399,7 +390,7 @@
    "description": "",
    "image": "b1bc37066b3a6ee4.jpg",
    "sort": 27,
-   "created": "2026-12-13 18:55:34",
+   "created": "2026-12-27",
    "cover_color": "#ccc1af",
    "spine_color": "#a79e90",
    "paper_color": "#fbf8f1"
@@ -411,7 +402,7 @@
    "description": "",
    "image": "4dba5da0e0092005.jpg",
    "sort": 28,
-   "created": "2026-12-13 18:59:58",
+   "created": "2026-12-27",
    "cover_color": "#607b90",
    "spine_color": "#4f6576",
    "paper_color": "#fbf8f1"
@@ -423,7 +414,7 @@
    "description": "",
    "image": "d72789926a35463e.png",
    "sort": 29,
-   "created": "2026-12-13 19:01:25",
+   "created": "2026-12-27",
    "cover_color": "#c5c9d5",
    "spine_color": "#a2a5af",
    "paper_color": "#fbf8f1"
@@ -435,7 +426,7 @@
    "description": "",
    "image": "f5ca7c68fdab5480.jpg",
    "sort": 30,
-   "created": "2026-12-13 19:02:46",
+   "created": "2026-12-27",
    "cover_color": "#c77d54",
    "spine_color": "#a36745",
    "paper_color": "#fbf8f1"
@@ -447,7 +438,7 @@
    "description": "",
    "image": "99efd1ac929304ea.jpg",
    "sort": 31,
-   "created": "2026-12-13 19:06:34",
+   "created": "2026-12-27",
    "cover_color": "#decfc3",
    "spine_color": "#b6aaa0",
    "paper_color": "#fbf8f1"
@@ -459,9 +450,33 @@
    "description": "",
    "image": "231200df9167fd11.jpg",
    "sort": 32,
-   "created": "2026-12-13 19:10:00",
+   "created": "2026-12-27",
    "cover_color": "#bb8686",
    "spine_color": "#996e6e",
+   "paper_color": "#fbf8f1"
+  },
+  {
+   "id": 42,
+   "title": "Spider-Man: Seson 2",
+   "category": "Poster Film",
+   "description": "Poster film fan-made Spider-Man: Seson 2 — manipulasi gedung terbakar, color grading biru malam, dan tipografi judul gaya komik. #PosterFilm #SpiderMan #FanMadePoster #ManipulasiFoto #AabyGraphicDesign",
+   "image": "spiderman-seson-2.jpg",
+   "sort": 10,
+   "created": "2026-12-27",
+   "cover_color": "#16283f",
+   "spine_color": "#101c2e",
+   "paper_color": "#fbf8f1"
+  },
+  {
+   "id": 43,
+   "title": "Avengers: Doomsday",
+   "category": "Poster Film",
+   "description": "Poster film fan-made Avengers: Doomsday — Doctor Doom dengan api hijau di lembah batu, grading hijau gelap sinematik. #PosterFilm #AvengersDoomsday #DoctorDoom #FanMadePoster #AabyGraphicDesign",
+   "image": "avengers-doomsday.jpg",
+   "sort": 11,
+   "created": "2026-12-27",
+   "cover_color": "#123524",
+   "spine_color": "#0d281b",
    "paper_color": "#fbf8f1"
   }
  ],

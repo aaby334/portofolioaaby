@@ -1,6 +1,20 @@
 /* Peta media: nama file -> URL publik Appwrite Storage (bucket portofolioaaby).
    Dihasilkan 2026-12-27 dari daftar file bucket; media tidak lagi dari folder uploads lokal. */
 window.MEDIA_MAP = {
+  "uploads/avengers-doomsday.jpg": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b3135f0dfcaa1ff2673/view?project=6b30710500153c579f77",
+  "avengers-doomsday.jpg": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b3135f0dfcaa1ff2673/view?project=6b30710500153c579f77",
+  "uploads/t/900-avengers-doomsday.jpg.webp": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b3135f0dfcaa1ff2673/view?project=6b30710500153c579f77",
+  "uploads/t/300-avengers-doomsday.jpg.webp": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b3135f0dfcaa1ff2673/view?project=6b30710500153c579f77",
+  "uploads/t/200-avengers-doomsday.jpg.webp": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b3135f0dfcaa1ff2673/view?project=6b30710500153c579f77",
+  "uploads/t/160-avengers-doomsday.jpg.webp": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b3135f0dfcaa1ff2673/view?project=6b30710500153c579f77",
+  "uploads/t/120-avengers-doomsday.jpg.webp": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b3135f0dfcaa1ff2673/view?project=6b30710500153c579f77",
+  "uploads/spiderman-seson-2.jpg": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b3135ef7009fc5a1406/view?project=6b30710500153c579f77",
+  "spiderman-seson-2.jpg": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b3135ef7009fc5a1406/view?project=6b30710500153c579f77",
+  "uploads/t/900-spiderman-seson-2.jpg.webp": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b3135ef7009fc5a1406/view?project=6b30710500153c579f77",
+  "uploads/t/300-spiderman-seson-2.jpg.webp": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b3135ef7009fc5a1406/view?project=6b30710500153c579f77",
+  "uploads/t/200-spiderman-seson-2.jpg.webp": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b3135ef7009fc5a1406/view?project=6b30710500153c579f77",
+  "uploads/t/160-spiderman-seson-2.jpg.webp": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b3135ef7009fc5a1406/view?project=6b30710500153c579f77",
+  "uploads/t/120-spiderman-seson-2.jpg.webp": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b3135ef7009fc5a1406/view?project=6b30710500153c579f77",
   "uploads/06b9f541a70ae790.jpg": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b30752fac08f571552a/view?project=6b30710500153c579f77",
   "06b9f541a70ae790.jpg": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b30752fac08f571552a/view?project=6b30710500153c579f77",
   "uploads/13285393d4a491d0.jpg": "https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c/files/6b307531920e5dace1a4/view?project=6b30710500153c579f77",
