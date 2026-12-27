@@ -562,17 +562,17 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227w")
-tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227w")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227x")
+tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227x")
 FOLIO["wa"] = wa
 FOLIO["services"] = [list(r) for r in parse_services()]
 folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
 tpl = tpl.replace("<?= json_encode(ic('play'), JSON_HEX_TAG) ?>", json.dumps(ic("play")))
 tpl = tpl.replace("<?= json_encode(ic('pause'), JSON_HEX_TAG) ?>", json.dumps(ic("pause")))
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227w"></script>',
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227x"></script>',
                   '<script src="assets/config.js"></script>\n<script src="assets/appwrite.js"></script>\n'
-                  '<script src="assets/folio.js?v=20261227w"></script>')
+                  '<script src="assets/folio.js?v=20261227x"></script>')
 tpl = tpl.replace('href="admin/"', 'href="admin.html"')
 tpl = tpl.replace("<?php endif; ?>", "")
 
@@ -606,16 +606,11 @@ if banner:
 if qris:
     tpl = tpl.replace(f'<img src="uploads/{e(qris)}"',
                       f'<img data-setting="donate_qris" src="uploads/{e(qris)}"')
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227w"></script>',
-                  '<script src="assets/folio.js?v=20261227w"></script>\n'
-                  '<script src="assets/settings-live.js?v=20261227w"></script>')
-if wa:
-    wa_text = quote("Halo kak, saya mau order desain")
-    wa_btn = (f'<a class="wa-float" href="https://wa.me/{wa}?text={wa_text}" target="_blank" '
-              f'rel="noopener" aria-label="Order via WhatsApp">'
-              f'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">'
-              f'<path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg><span>Order via WhatsApp</span></a>')
-    tpl = tpl.replace("</body>", wa_btn + "\n</body>", 1)
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227x"></script>',
+                  '<script src="assets/folio.js?v=20261227x"></script>\n'
+                  '<script src="assets/settings-live.js?v=20261227x"></script>')
+# Tombol WA melayang dihapus atas permintaan pengguna; order via tombol
+# "Order Sekarang" di lightbox karya.
 leftovers = re.findall(r"<\?.{0,80}", tpl)
 assert not leftovers, leftovers
 
@@ -667,7 +662,7 @@ _ld = {"@context": "https://schema.org", "@graph": [
        "Estimasi pengerjaan kurang lebih 1-5 hari, tergantung jenis dan kerumitan desain."}},
     {"@type": "Question", "name": "Bagaimana cara order desain?",
      "acceptedAnswer": {"@type": "Answer", "text":
-       "Order via WhatsApp lewat tombol Order via WhatsApp di situs portofolioaaby.my.id, atau DM Instagram @albim.jestii."}}]}]}
+       "Buka karya yang kamu suka lalu klik tombol Order Sekarang untuk chat WhatsApp, atau DM Instagram @albim.jestii."}}]}]}
 _ld = json.loads(json.dumps(_ld).replace('": null', '": ""'))
 if not wa: del _ld["@graph"][0]["telephone"]
 tpl = tpl.replace("</head>",
