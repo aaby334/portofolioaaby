@@ -521,15 +521,17 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227u")
-tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227u")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227v")
+tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227v")
+FOLIO["wa"] = wa
+FOLIO["services"] = [list(r) for r in parse_services()]
 folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
 tpl = tpl.replace("<?= json_encode(ic('play'), JSON_HEX_TAG) ?>", json.dumps(ic("play")))
 tpl = tpl.replace("<?= json_encode(ic('pause'), JSON_HEX_TAG) ?>", json.dumps(ic("pause")))
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227u"></script>',
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227v"></script>',
                   '<script src="assets/config.js"></script>\n<script src="assets/appwrite.js"></script>\n'
-                  '<script src="assets/folio.js?v=20261227u"></script>')
+                  '<script src="assets/folio.js?v=20261227v"></script>')
 tpl = tpl.replace('href="admin/"', 'href="admin.html"')
 tpl = tpl.replace("<?php endif; ?>", "")
 
@@ -563,9 +565,9 @@ if banner:
 if qris:
     tpl = tpl.replace(f'<img src="uploads/{e(qris)}"',
                       f'<img data-setting="donate_qris" src="uploads/{e(qris)}"')
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227u"></script>',
-                  '<script src="assets/folio.js?v=20261227u"></script>\n'
-                  '<script src="assets/settings-live.js?v=20261227u"></script>')
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227v"></script>',
+                  '<script src="assets/folio.js?v=20261227v"></script>\n'
+                  '<script src="assets/settings-live.js?v=20261227v"></script>')
 if wa:
     wa_text = quote("Halo kak, saya mau order desain")
     wa_btn = (f'<a class="wa-float" href="https://wa.me/{wa}?text={wa_text}" target="_blank" '
@@ -689,6 +691,10 @@ with open(OUT / "assets" / "folio.css", "a", encoding="utf-8") as _f:
 .gf-open-price .pl-promo{font-size:20px}
 .gf-open-price .pl-note{display:block;margin-top:4px;max-width:560px}
 @media(max-width:759px){.gf-stack{width:48%;bottom:42%}.pl-promo{font-size:14px}.gf-open-price .pl-promo{font-size:18px}}
+.lb-actions{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.lb-order{height:46px;padding:0 24px;background:#1ebe5d;border-color:transparent;color:#fff;font-size:15px;font-weight:700;box-shadow:0 10px 24px -10px rgba(30,190,93,.8)}
+.lb-order:hover{border-color:transparent;background:#17a94f}
+.lb-share{width:46px;height:46px;padding:0;justify-content:center;margin-top:0}
 """)
 # admin.css TIDAK disalin: panel admin baru sudah menyimpang dari CSS lama
 # (fix [hidden]/dock/ukuran kartu); menimpanya akan menghidupkan bug lama.
@@ -704,6 +710,9 @@ folio_js = folio_js.replace(
     "      if (countEl) countEl.textContent = shown + ' Karya';",
     "      if (countEl) countEl.textContent = shown + ' Karya';\n"
     "      if (priceEl) { var src = null; albumItems.forEach(function (el) { if (el.dataset.album === catName) src = $('.gf-price', el); }); priceEl.innerHTML = src ? src.innerHTML : ''; }")
+# lightbox: tombol utama Order Sekarang (WA per karya+folder+harga promo), share kecil di samping
+folio_js = folio_js.replace('  var lbShare = null;\n  if (lb) {\n    lbShare = D.createElement(\'button\');\n    lbShare.type = \'button\'; lbShare.className = \'pill sm lb-share\';\n    lbShare.innerHTML = \'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span>Bagikan karya</span>\';\n    lbShare.addEventListener(\'click\', function (e) {\n      e.stopPropagation();\n      var it = lbItems[lbIdx];\n      if (it) shareWork(it.title, it.id);\n    });\n    var lbCap = $(\'.lb-cap\', lb);\n    if (lbCap) lbCap.appendChild(lbShare);\n  }', '  /* Order WA per karya: nomor + harga promo dari settings (FOLIO.wa/services,\n     diperbarui live oleh settings-live.js dari price_list/whatsapp Appwrite) */\n  function serviceForCat(cat) {\n    var c = String(cat || \'\').toLowerCase();\n    var rules = [[\'carousel\',\'Carousel Instagram\'],[\'thumbnail\',\'Thumbnail\'],\n      [\'website\',\'Pembuatan Website\'],[\'web \',\'Pembuatan Website\'],\n      [\'social\',\'Desain Social Media\'],[\'sosmed\',\'Desain Social Media\'],\n      [\'feed\',\'Desain Social Media\'],[\'story\',\'Desain Social Media\'],\n      [\'film\',\'Poster Film\'],[\'manipul\',\'Manipulasi\'],\n      [\'promosi\',\'Poster Promosi\'],[\'merch\',\'Poster Promosi\'],\n      [\'flyer\',\'Poster Promosi\'],[\'peringatan\',\'Poster Promosi\']];\n    var want = \'Poster Promosi\';\n    for (var i = 0; i < rules.length; i++) if (c.indexOf(rules[i][0]) >= 0) { want = rules[i][1]; break; }\n    var svcs = Array.isArray(F.services) ? F.services : [];\n    for (var j = 0; j < svcs.length; j++) {\n      if (String(svcs[j][0] || \'\').toLowerCase() === want.toLowerCase()) return svcs[j];\n    }\n    return null;\n  }\n  function promoStart(price) {\n    var promo = String(price || \'\').replace(/^~[^~]+~\\s*/, \'\');\n    var m = promo.match(/Rp\\s?[\\d.]+/);\n    return m ? m[0].replace(/\\s/, \'\') : \'\';\n  }\n  function orderWork(it) {\n    var wa = String(F.wa || \'\').replace(/\\D/g, \'\');\n    if (!wa) { var f = $(\'.wa-float\'); var m = f && f.href.match(/wa\\.me\\/(\\d+)/); wa = m ? m[1] : \'\'; }\n    if (!wa || !it) return;\n    var svc = serviceForCat(it.cat);\n    var start = svc ? promoStart(svc[1]) : \'\';\n    var text = "Halo kak, saya mau order desain seperti karya \'" + (it.title || \'ini\') + "\'" +\n      (it.cat ? \' (folder \' + it.cat + \')\' : \'\') + \'.\' +\n      (start ? \' Harga promo mulai \' + start + \' ya?\' : \'\') +\n      \' Mohon info Basic/Standard/Premium.\';\n    window.open(\'https://wa.me/\' + wa + \'?text=\' + encodeURIComponent(text), \'_blank\', \'noopener\');\n  }\n  var lbShare = null, lbOrder = null;\n  if (lb) {\n    var lbActions = D.createElement(\'div\');\n    lbActions.className = \'lb-actions\';\n    lbOrder = D.createElement(\'button\');\n    lbOrder.type = \'button\'; lbOrder.className = \'pill lb-order\';\n    lbOrder.innerHTML = \'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg><span>Order Sekarang</span>\';\n    lbOrder.addEventListener(\'click\', function (e) {\n      e.stopPropagation();\n      orderWork(lbItems[lbIdx]);\n    });\n    lbShare = D.createElement(\'button\');\n    lbShare.type = \'button\'; lbShare.className = \'pill sm lb-share\';\n    lbShare.setAttribute(\'aria-label\', \'Bagikan karya\');\n    lbShare.title = \'Bagikan karya\';\n    lbShare.innerHTML = \'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>\';\n    lbShare.addEventListener(\'click\', function (e) {\n      e.stopPropagation();\n      var it = lbItems[lbIdx];\n      if (it) shareWork(it.title, it.id);\n    });\n    lbActions.appendChild(lbOrder);\n    lbActions.appendChild(lbShare);\n    var lbCap = $(\'.lb-cap\', lb);\n    if (lbCap) lbCap.appendChild(lbActions);\n  }')
+assert "Order Sekarang" in folio_js
 assert "gfAlbumPrice" in folio_js
 assert "api.php" not in folio_js
 (OUT / "assets/folio.js").write_text(folio_js, encoding="utf-8")

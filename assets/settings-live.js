@@ -62,6 +62,20 @@
       });
     }
 
+    /* nomor WA + harga live untuk tombol Order Sekarang di lightbox */
+    if (window.FOLIO) {
+      if (has("whatsapp") && String(m.whatsapp || "").replace(/\D/g, ""))
+        window.FOLIO.wa = String(m.whatsapp).replace(/\D/g, "");
+      if (has("price_list") && String(m.price_list || "").trim()) {
+        var rows = [];
+        String(m.price_list).split(/\r?\n/).forEach(function (line) {
+          var p = line.split("|").map(function (x) { return x.trim(); });
+          if (p[0]) rows.push([p[0], p[1] || "", p[2] || "", p[3] || ""]);
+        });
+        if (rows.length) window.FOLIO.services = rows;
+      }
+    }
+
     /* teks estimasi di marquee berjalan */
     if (has("eta_text")) {
       var eta = String(m.eta_text || "").trim();
