@@ -397,6 +397,8 @@
       ["album_title", "Judul bagian Album (mis. Hasil desain.)"],
       ["about_title", "Judul bagian Tentang (mis. Halo Semuanya!)"],
       ["project_intro", "Teks pengantar halaman Project", "area"],
+      ["order_status", "Badge status order di hero (mis. Open order; isi - untuk menyembunyikan)"],
+      ["price_list", "Daftar harga jasa, satu jasa per baris: Nama | Harga | Estimasi | Keterangan (mis. Poster | Rp50.000 | 1-3 hari | File siap cetak)", "area"],
       ["role_words", "Kata peran / role (pisahkan koma)"]]],
     ["Tentang & Skill (Logo + Persentase)", [
       ["about", "Tentang saya", "area"],

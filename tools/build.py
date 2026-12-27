@@ -298,7 +298,7 @@ def render_gallery():
                '<div class="gp-grid" id="gfPosters">')
     for b in books:
         img900, img300 = b["t"]["900"] or b["img"], b["t"]["300"] or b["t"]["900"] or b["img"]
-        out.append(f'<article class="gp-card" data-cat="{e(b["cat"])}" data-img="{e(b["img"])}" '
+        out.append(f'<article class="gp-card" data-id="{e(b["id"])}" data-cat="{e(b["cat"])}" data-img="{e(b["img"])}" '
                    f'data-title="{e(b["title"])}" data-desc="{e(b["desc"])}" data-year="{e(b["year"])}" '
                    f'style="--c:{e(b["cover"])}" tabindex="0" role="button" aria-label="Lihat poster {e(b["title"])}">'
                    f'<div class="gp-frame"><img src="{e(img900)}" srcset="{e(img300)} 300w, {e(img900)} 900w" '
@@ -343,6 +343,44 @@ def render_reviews():
         out.append(f'<div class="note rv"><div class="stars" aria-label="{rating} dari 5">'
                    f'{"★"*rating}{"☆"*(5-rating)}</div><p>{e(r["message"]).replace(chr(10), "<br>")}</p>'
                    f'<small>— {e(r["name"])}</small></div>')
+    return "".join(out)
+
+# Daftar harga jasa: setting "price_list" per baris "Nama | Harga | Estimasi | Keterangan"
+# (diisi lewat panel admin; assets/settings-live.js juga memperbaruinya tanpa rebuild).
+# Belum ada data harga dari pengguna -> kartu bawaan TANPA angka karangan ("Tanya harga").
+# Estimasi desain 1-3 hari adalah fakta pengguna (satu desain butuh 1-3 hari).
+DEFAULT_SERVICES = [
+    ("Poster", "", "1-3 hari", "Poster promosi, event, dan fan-made. File siap posting dan siap cetak."),
+    ("Carousel Instagram", "", "1-3 hari", "Carousel edukasi dan promosi dengan cover folder khas Aaby."),
+    ("Thumbnail", "", "1-3 hari", "Thumbnail YouTube dan cover konten yang mencolok di feed."),
+    ("Desain Social Media", "", "1-3 hari", "Feed, story, dan materi promosi brand atau toko."),
+    ("Pembuatan Website", "", "sesuai kebutuhan", "Website portofolio dan profil usaha, seperti situs ini."),
+]
+def parse_services():
+    rows = []
+    for line in S("price_list").splitlines():
+        parts = [x.strip() for x in line.split("|")]
+        if parts and parts[0]:
+            rows.append(tuple((parts + ["", "", ""])[:4]))
+    return rows or DEFAULT_SERVICES
+def render_pricing():
+    out = ['<div class="shead rv" id="harga">'
+           '<div><span class="eyebrow">Jasa &amp; Harga</span>'
+           '<h2><span>Daftar</span> <em>harga</em></h2></div>'
+           '<span class="gf-hint">Estimasi pengerjaan tertera di tiap jasa</span></div>'
+           '<div class="price-grid">']
+    for name, price, eta, desc in parse_services():
+        order = ""
+        if wa:
+            txt = quote(f"Halo kak, saya mau order {name}")
+            order = (f'<div class="pr-order"><a target="_blank" rel="noopener" '
+                     f'href="https://wa.me/{wa}?text={txt}">Order via WhatsApp</a></div>')
+        out.append(f'<article class="price-card rv"><h3>{e(name)}</h3>'
+                   f'<div class="pr-price">{e(price) if price else "Tanya harga"}</div>'
+                   + (f'<span class="pr-eta"><i></i>Estimasi {e(eta)}</span>' if eta else "")
+                   + (f'<p>{e(desc)}</p>' if desc else "") + order + '</article>')
+    out.append('</div><p class="price-note rv">Harga final tergantung tingkat kesulitan dan jumlah revisi. '
+               'Chat WhatsApp dulu saja, konsultasi gratis.</p>')
     return "".join(out)
 
 def render_donate():
@@ -406,6 +444,13 @@ tpl = slice_replace("<?php if (!$projects): ?>", "<?php endif; ?>\n  </div>\n</s
 tpl = slice_replace('<div class="rgrid">', "</div>\n    <form",
                     f'<div class="rgrid">{render_reviews()}</div>\n    <form', tpl)
 tpl = sub_block(r"<\?php renderFolderGallery.*?\?>", render_gallery(), tpl)
+_order_status = S("order_status", "Open order").strip()
+if _order_status and _order_status != "-" and _order_status.lower() != "off":
+    _badge = ('<p class="open-badge"><span class="ob-dot" aria-hidden="true"></span>'
+              f'<span class="ob-txt">{e(_order_status)}</span></p>\n      ')
+    tpl = tpl.replace('<p class="eyebrow h-eb">', _badge + '<p class="eyebrow h-eb">', 1)
+tpl = tpl.replace('<div class="shead rv about-t">',
+                  render_pricing() + '\n\n      <div class="shead rv about-t">', 1)
 tpl = sub_block(r"<\?php renderSkills.*?\?>", render_skills(), tpl)
 tpl = sub_block(r"<\?php foreach \(\$navItems.*?\?>.*?<\?php endforeach; \?>",
     "".join(f'<a class="nd-item" href="#/{"" if k=="home" else k}" data-nav="{k}">{ic(k)}<span>{e(l)}</span></a>'
@@ -466,15 +511,15 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227h")
-tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227i")
+tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227i")
 folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
 tpl = tpl.replace("<?= json_encode(ic('play'), JSON_HEX_TAG) ?>", json.dumps(ic("play")))
 tpl = tpl.replace("<?= json_encode(ic('pause'), JSON_HEX_TAG) ?>", json.dumps(ic("pause")))
-tpl = tpl.replace('<script src="assets/folio.js"></script>',
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227i"></script>',
                   '<script src="assets/config.js"></script>\n<script src="assets/appwrite.js"></script>\n'
-                  '<script src="assets/folio.js"></script>')
+                  '<script src="assets/folio.js?v=20261227i"></script>')
 tpl = tpl.replace('href="admin/"', 'href="admin.html"')
 tpl = tpl.replace("<?php endif; ?>", "")
 
@@ -508,9 +553,9 @@ if banner:
 if qris:
     tpl = tpl.replace(f'<img src="uploads/{e(qris)}"',
                       f'<img data-setting="donate_qris" src="uploads/{e(qris)}"')
-tpl = tpl.replace('<script src="assets/folio.js"></script>',
-                  '<script src="assets/folio.js"></script>\n'
-                  '<script src="assets/settings-live.js?v=20261227e"></script>')
+tpl = tpl.replace('<script src="assets/folio.js?v=20261227i"></script>',
+                  '<script src="assets/folio.js?v=20261227i"></script>\n'
+                  '<script src="assets/settings-live.js?v=20261227i"></script>')
 if wa:
     wa_text = quote("Halo kak, saya mau order desain")
     wa_btn = (f'<a class="wa-float" href="https://wa.me/{wa}?text={wa_text}" target="_blank" '

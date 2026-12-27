@@ -32,6 +32,31 @@
     toastEl.textContent = msg; toastEl.classList.add('on');
     clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 2200);
   }
+  /* ---------- Share karya: Web Share API, fallback salin tautan ---------- */
+  function workUrl(id) {
+    var base = location.origin + location.pathname;
+    return id ? base + '#/karya/' + id : base;
+  }
+  function shareWork(title, id) {
+    var url = workUrl(id);
+    var data = { title: title || document.title,
+                 text: title ? ('Lihat karya "' + title + '" di portofolio Aaby Graphic Designer') : document.title,
+                 url: url };
+    if (navigator.share) {
+      navigator.share(data).catch(function () {});
+      return;
+    }
+    function done() { toast('Tautan karya disalin!'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done).catch(function () { toast(url); });
+    } else {
+      var ta = D.createElement('textarea');
+      ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      D.body.appendChild(ta); ta.select();
+      try { D.execCommand('copy'); done(); } catch (e) { toast(url); }
+      ta.remove();
+    }
+  }
 
   /* ---------- Theme ---------- */
   function setTheme(t) {
@@ -141,6 +166,19 @@
   /* ---------- Lightbox Modern (dengan navigasi prev/next) ---------- */
   var lb = $('#lightbox'), lbPrev = $('#lbPrev'), lbNext = $('#lbNext');
   var lbItems = [], lbIdx = -1;
+  var lbShare = null;
+  if (lb) {
+    lbShare = D.createElement('button');
+    lbShare.type = 'button'; lbShare.className = 'pill sm lb-share';
+    lbShare.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span>Bagikan karya</span>';
+    lbShare.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var it = lbItems[lbIdx];
+      if (it) shareWork(it.title, it.id);
+    });
+    var lbCap = $('.lb-cap', lb);
+    if (lbCap) lbCap.appendChild(lbShare);
+  }
   function renderLightboxItem(item) {
     if (!lb || !item) return;
     var im = $('.lb-photo img', lb) || $('img', lb);
@@ -154,9 +192,9 @@
     if (lbPrev) lbPrev.hidden = !multi;
     if (lbNext) lbNext.hidden = !multi;
   }
-  function openLightbox(src, title, desc, cat, year) {
+  function openLightbox(src, title, desc, cat, year, id) {
     if (!lb) return;
-    lbItems = [{ src: src, title: title || '', desc: desc || '', cat: cat || '', year: year || '' }];
+    lbItems = [{ src: src, title: title || '', desc: desc || '', cat: cat || '', year: year || '', id: id || '' }];
     lbIdx = 0;
     renderLightboxItem(lbItems[0]);
     lb.classList.add('on');
@@ -359,7 +397,7 @@
         var vis = visiblePosters();
         var list = vis.map(function (c) {
           var d = c.dataset;
-          return { src: d.img, title: d.title, desc: d.desc, cat: d.cat, year: d.year };
+          return { src: d.img, title: d.title, desc: d.desc, cat: d.cat, year: d.year, id: d.id || '' };
         });
         openLightboxGallery(list, Math.max(0, vis.indexOf(card)));
       }
@@ -1056,9 +1094,22 @@
       if (focusIdx < 0) return;
       var b = items[focusIdx].b;
       coverClosed = !coverClosed; focusT = T - 1;
-      openLightbox(b.img, b.title, b.desc, b.cat, b.year);
+      openLightbox(b.img, b.title, b.desc, b.cat, b.year, b.id);
     });
     $('#fpContact').addEventListener('click', function () { closeFocus(true); location.hash = '#/contact'; });
+    (function () {
+      var act = $('.fp-act', ui), contact = $('#fpContact');
+      if (!act) return;
+      var sb = D.createElement('button');
+      sb.type = 'button'; sb.className = 'btn ghost'; sb.id = 'fpShare';
+      sb.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span>Bagikan</span>';
+      sb.addEventListener('click', function () {
+        if (focusIdx < 0) return;
+        var b = items[focusIdx].b;
+        shareWork(b.title, b.id);
+      });
+      if (contact) act.insertBefore(sb, contact); else act.appendChild(sb);
+    })();
     ui.addEventListener('keydown', function (e) { // kunci fokus di dalam dialog
       if (e.key !== 'Tab') return;
       var f = $$('button, a[href], [tabindex]:not([tabindex="-1"])', ui).filter(function (x) { return !x.hidden && x.offsetParent !== null; });
@@ -1131,6 +1182,7 @@
     }
     var pendingOpen = null;
     Hooks.shelf = function () { renderShelf(); };
+    Hooks.openWork = openById;
     Hooks.more = function () { renderMore(); };
 
     /* ---------- Search ---------- */
@@ -1380,8 +1432,13 @@
   }
   function route() {
     var raw = (location.hash.replace(/^#\/?/, '') || 'home');
+    var workMatch = raw.match(/^karya\/(\d+)$/);
     var scrollToWorks = (raw === 'work' || raw === 'hasil-desain');
-    var h = scrollToWorks ? 'home' : raw;
+    var h = (scrollToWorks || workMatch) ? 'home' : raw;
+    if (workMatch && Hooks.openWork) {
+      var wid = workMatch[1];
+      setTimeout(function () { Hooks.openWork(wid); }, 350);
+    }
     if (!$('[data-page="' + h + '"]')) h = 'home';
     closePops();
     closeDonate();

@@ -26,6 +26,47 @@
 
     if (m.site_name) document.title = m.site_name + " — Portofolio";
 
+    /* badge status order di hero */
+    if (has("order_status")) {
+      var badge = $(".open-badge"), os = String(m.order_status || "").trim();
+      if (badge) {
+        if (!os || os === "-" || os.toLowerCase() === "off") badge.style.display = "none";
+        else {
+          badge.style.display = "";
+          var obt = badge.querySelector(".ob-txt");
+          if (obt) obt.textContent = os;
+        }
+      }
+    }
+
+    /* daftar harga jasa: format per baris "Nama | Harga | Estimasi | Keterangan" */
+    if (has("price_list") && String(m.price_list || "").trim()) {
+      var grid = $(".price-grid");
+      if (grid) {
+        var waNum = String(m.whatsapp || "").replace(/\D/g, "");
+        var esc = function (t) {
+          return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        };
+        var cards = String(m.price_list).split(/\r?\n/).map(function (line) {
+          var p = line.split("|").map(function (x) { return x.trim(); });
+          if (!p[0]) return "";
+          var price = p[1] || "Tanya harga";
+          var eta = p[2] || "";
+          var desc = p[3] || "";
+          var order = waNum
+            ? '<div class="pr-order"><a target="_blank" rel="noopener" href="https://wa.me/' + waNum +
+              "?text=" + encodeURIComponent("Halo kak, saya mau order " + p[0]) + '">Order via WhatsApp</a></div>'
+            : "";
+          return '<article class="price-card rv in"><h3>' + esc(p[0]) + '</h3>' +
+            '<div class="pr-price">' + esc(price) + "</div>" +
+            (eta ? '<span class="pr-eta"><i></i>Estimasi ' + esc(eta) + "</span>" : "") +
+            (desc ? "<p>" + esc(desc) + "</p>" : "") + order + "</article>";
+        }).join("");
+        if (cards) grid.innerHTML = cards;
+      }
+    }
+
     /* logo */
     if (has("logo_image")) {
       var lu = url(m.logo_image);
