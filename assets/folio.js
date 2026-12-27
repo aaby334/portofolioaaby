@@ -1464,25 +1464,16 @@
   syncMusic();
   route();
 
-  /* ---------- Motion graphic klik kartu Project ---------- */
-  var pjBusy = false;
-  $$('.pj-card').forEach(function (card) {
-    card.addEventListener('click', function (ev) {
-      if (reduce || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;
-      ev.preventDefault();
-      if (pjBusy) return; pjBusy = true;
-      var ov = D.createElement('div'); ov.className = 'pj-mg'; ov.setAttribute('aria-hidden', 'true');
-      ov.innerHTML = '<div class="p p1"></div><div class="p p2"></div><div class="ring"></div>' +
-        '<div class="tx"><span class="host"></span><h4></h4><span class="bar"></span></div>';
-      ov.querySelector('.host').textContent = (card.querySelector('.pj-host') || {}).textContent || '';
-      ov.querySelector('h4').textContent = (card.querySelector('h3') || {}).textContent || '';
-      D.body.appendChild(ov);
-      requestAnimationFrame(function () { requestAnimationFrame(function () { ov.classList.add('on'); }); });
-      setTimeout(function () {
-        window.open(card.href, '_blank', 'noopener');
-        ov.classList.add('out');
-        setTimeout(function () { ov.remove(); pjBusy = false; }, 700);
-      }, 1000);
-    });
-  });
+  /* ---------- Skeleton loading awal ---------- */
+  (function () {
+    var sk = D.getElementById('skel'); if (!sk) return;
+    var t0 = Date.now(), done = false;
+    function hide() {
+      if (done) return; done = true;
+      var wait = reduce ? 0 : Math.max(0, 1000 - (Date.now() - t0));
+      setTimeout(function () { sk.classList.add('hide'); setTimeout(function () { sk.remove(); }, reduce ? 0 : 400); }, wait);
+    }
+    if (D.readyState === 'complete') hide(); else window.addEventListener('load', hide);
+    setTimeout(hide, 1600);
+  })();
 })();
