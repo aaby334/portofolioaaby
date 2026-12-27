@@ -8,7 +8,7 @@
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'auto')}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/admin.css?v=20261227c">
+<link rel="stylesheet" href="assets/admin.css?v=20261227d">
 <style>.adm-sec{display:none}.adm-sec.on{display:block}</style>
 </head>
 <body class="is-login">
@@ -281,9 +281,29 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/config.js?v=20261227c"></script>
-<script src="assets/appwrite.js?v=20261227c"></script>
-<script src="assets/media-map.js?v=20261227c"></script>
-<script src="assets/admin-app.js?v=20261227c"></script>
+<script>
+/* Pengaman navigasi dock: kalau admin-app.js gagal dimuat/error sebelum
+   handler-nya terpasang (window.__admReady), tap dock tetap berpindah tab. */
+window.admSwitch = function (name) {
+  document.querySelectorAll(".adm-sec").forEach(function (s) {
+    s.classList.toggle("on", s.id === "sec-" + name);
+  });
+  document.querySelectorAll(".adm-tab").forEach(function (b) {
+    var on = b.dataset.sec === name;
+    b.classList.toggle("on", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  window.scrollTo(0, 0);
+};
+document.addEventListener("click", function (e) {
+  if (window.__admReady) return;
+  var b = e.target.closest && e.target.closest(".adm-tab,[data-goto]");
+  if (b) { e.preventDefault(); window.admSwitch(b.dataset.sec || b.dataset.goto); }
+});
+</script>
+<script src="assets/config.js?v=20261227d"></script>
+<script src="assets/appwrite.js?v=20261227d"></script>
+<script src="assets/media-map.js?v=20261227d"></script>
+<script src="assets/admin-app.js?v=20261227d"></script>
 </body>
 </html>

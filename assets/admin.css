@@ -28,6 +28,9 @@
 }
 
 *,*::before,*::after{box-sizing:border-box}
+/* Atribut hidden WAJIB menang atas display komponen (mis. .login-stage{display:grid},
+   .b{display:inline-grid}) — tanpa ini stage login tidak pernah hilang setelah masuk. */
+[hidden]{display:none!important}
 html,body{margin:0;overflow-x:hidden}
 body{background:var(--paper);color:var(--ink);font:400 14.5px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100svh;transition:background-color .35s,color .35s}
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:var(--grainOp);mix-blend-mode:var(--grainBlend);

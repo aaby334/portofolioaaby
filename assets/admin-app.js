@@ -100,8 +100,15 @@
     });
     requestAnimationFrame(placePill);
   }
+  /* Tap/klik dock harus SELALU berpindah tab. Geser lensa hanya bonus:
+     pointerup (tap maupun akhir drag) yang memutuskan tab tujuan, lalu
+     click susulan ditekan supaya tidak berpindah dua kali / balik lagi. */
+  var suppressClickUntil = 0;
   $$(".adm-tab").forEach(function (b) {
-    b.addEventListener("click", function () { switchSec(b.dataset.sec); window.scrollTo(0, 0); });
+    b.addEventListener("click", function () {
+      if (Date.now() < suppressClickUntil) return;
+      switchSec(b.dataset.sec); window.scrollTo(0, 0);
+    });
   });
   $$("[data-goto]").forEach(function (el) {
     el.addEventListener("click", function (ev) {
@@ -148,19 +155,24 @@
       pill.style.setProperty("--px", pxVal.toFixed(1) + "px");
       pill.style.setProperty("--pw", pw + "px");
     });
-    function endSlide(e) {
+    function endSlide(e, commit) {
       if (!slide || e.pointerId !== slide.id) return;
       var s = slide; slide = null;
       dock.classList.remove("dragging");
       navEls.forEach(function (a) { a.classList.remove("hover-lens"); });
-      if (s.moved >= 5 && s.target && !s.target.classList.contains("on")) {
-        switchSec(s.target.dataset.sec); window.scrollTo(0, 0);
+      /* Tap (moved kecil) maupun akhir drag sama-sama memilih tab terdekat
+         dari titik lepas jari — klik tidak boleh tertelan pointer capture.
+         pointercancel (gestur diambil alih browser) tidak memilih apa-apa. */
+      var target = commit ? (itemAt(e.clientX) || s.target) : null;
+      if (target && target.dataset.sec) {
+        suppressClickUntil = Date.now() + 450;
+        switchSec(target.dataset.sec); window.scrollTo(0, 0);
       } else {
         placePill();
       }
     }
-    track.addEventListener("pointerup", endSlide);
-    track.addEventListener("pointercancel", endSlide);
+    track.addEventListener("pointerup", function (e) { endSlide(e, true); });
+    track.addEventListener("pointercancel", function (e) { endSlide(e, false); });
   })();
   var lastY = window.pageYOffset || 0;
   window.addEventListener("scroll", function () {
@@ -172,6 +184,8 @@
     else if (y < lastY - 6) dock.classList.remove("is-hidden");
     lastY = y;
   }, { passive: true });
+  /* Handler dock utama terpasang — fallback inline di admin.html tidak perlu jalan. */
+  window.__admReady = true;
 
   /* ---------- konfirmasi hapus (dialog, fallback confirm) ---------- */
   var confirmResolve = null;
@@ -504,9 +518,12 @@
     });
   }
   function showPanel() {
+    /* Stage login hilang sepenuhnya (CSS [hidden] menang atas display:grid),
+       langsung masuk tab Karya dari paling atas — bukan scroll ke bawah. */
     $("#loginStage").hidden = true; $("#panel").hidden = false;
     document.body.className = "is-admin has-js";
     switchSec("works");
+    window.scrollTo(0, 0);
     requestAnimationFrame(placePill);
     setTimeout(placePill, 350);
   }
