@@ -1463,4 +1463,29 @@
   window.addEventListener('hashchange', route);
   syncMusic();
   route();
+
+  /* ---------- Transisi parallax klik kartu Project ---------- */
+  $$('.pj-card').forEach(function (card) {
+    card.addEventListener('click', function (ev) {
+      var img = card.querySelector('.pj-shot img');
+      if (reduce || !img || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;
+      ev.preventDefault();
+      var r = img.getBoundingClientRect(), href = card.href;
+      var ov = D.createElement('div'); ov.className = 'pj-zoom';
+      var c = img.cloneNode(); c.removeAttribute('loading');
+      c.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+      ov.appendChild(c); D.body.appendChild(ov);
+      var s = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.02;
+      var dx = innerWidth / 2 - (r.left + r.width / 2), dy = innerHeight / 2 - (r.top + r.height / 2);
+      requestAnimationFrame(function () {
+        ov.classList.add('on');
+        c.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + s + ')';
+      });
+      setTimeout(function () {
+        window.open(href, '_blank', 'noopener');
+        ov.style.transition = 'opacity .35s ease'; ov.style.opacity = '0';
+        setTimeout(function () { ov.remove(); }, 380);
+      }, 720);
+    });
+  });
 })();
