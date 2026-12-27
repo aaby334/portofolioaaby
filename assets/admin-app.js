@@ -1,24 +1,40 @@
 /* Panel admin portofolioaaby — login Appwrite Auth + CRUD via assets/appwrite.js.
+   Tampilan meniru panel lama PHP (hero dashboard, rak karya, dock kapsul).
    Kalau Appwrite belum disambungkan: tampilkan pratinjau read-only dari data/seed.json. */
 (function () {
   "use strict";
   var A = window.FolioAppwrite;
   var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var state = { works: [], projects: [], reviews: [], messages: [], settings: [], seedMode: false };
-  var editing = { works: null, projects: null };
+  var editingWorkId = null;
+  var curCat = "*", curQ = "";
+  document.body.classList.add("has-js");
 
+  var ICONS = {
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4.2l2 2.2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>',
+    book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+    star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'
+  };
+  function icon(n) {
+    return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + "</svg>";
+  }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function toast(msg) {
-    var t = $("#toast"); t.textContent = msg; t.classList.add("show");
-    setTimeout(function () { t.classList.remove("show"); }, 3200);
+  var toastT = 0;
+  function toast(msg, isErr) {
+    var t = $("#toast"); if (!t || !msg) return;
+    t.textContent = msg; t.classList.toggle("err", !!isErr); t.classList.add("on");
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { t.classList.remove("on"); }, 4000);
   }
   function alertBox(msg, ok) {
     var b = $("#panelAlert"); b.hidden = !msg; b.textContent = msg || "";
     b.className = "alert " + (ok ? "o" : "e");
+    if (msg) toast(msg, !ok);
   }
   function imgSrc(image) {
     if (!image) return "";
@@ -27,68 +43,303 @@
     return window.mediaUrl ? window.mediaUrl(image) : image;
   }
   function docId(d) { return d.$id || ("seed-" + d.id); }
+  function hex(v, fb) { return /^#[0-9a-fA-F]{6}$/.test(v || "") ? v : fb; }
+  function fmtDate(d) {
+    var raw = d.$createdAt || d.created || "";
+    if (!raw) return "";
+    var t = new Date(raw);
+    return isNaN(t) ? String(raw) : t.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  /* ---------- tema (auto/light/dark, sama seperti panel lama) ---------- */
+  var themeBtn = $("#themeToggle");
+  var modes = ["auto", "light", "dark"];
+  var labels = { auto: "Tema: Auto", light: "Tema: Light", dark: "Tema: Dark" };
+  function getTheme() { try { return localStorage.getItem("theme") || "auto"; } catch (e) { return "auto"; } }
+  function applyTheme(t) {
+    if (modes.indexOf(t) < 0) t = "auto";
+    document.documentElement.setAttribute("data-theme", t);
+    try { localStorage.setItem("theme", t); } catch (e) {}
+    if (themeBtn) themeBtn.title = labels[t];
+  }
+  applyTheme(getTheme());
+  if (themeBtn) themeBtn.addEventListener("click", function () {
+    var next = modes[(modes.indexOf(getTheme()) + 1) % modes.length];
+    applyTheme(next); toast(labels[next]);
+  });
+
+  /* ---------- navigasi dock kapsul ---------- */
+  function placePill() {
+    var pill = $("#ndPill"), on = $(".nd-item.on");
+    if (!pill || !on) return;
+    pill.style.setProperty("--px", on.offsetLeft + "px");
+    pill.style.setProperty("--pw", on.offsetWidth + "px");
+  }
+  function switchSec(name) {
+    $$(".adm-sec").forEach(function (s) { s.classList.toggle("on", s.id === "sec-" + name); });
+    $$(".adm-tab").forEach(function (b) {
+      var on = b.dataset.sec === name;
+      b.classList.toggle("on", on);
+      if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    requestAnimationFrame(placePill);
+  }
+  $$(".adm-tab").forEach(function (b) {
+    b.addEventListener("click", function () { switchSec(b.dataset.sec); window.scrollTo(0, 0); });
+  });
+  $$("[data-goto]").forEach(function (el) {
+    el.addEventListener("click", function (ev) {
+      ev.preventDefault(); switchSec(el.dataset.goto); window.scrollTo(0, 0);
+      if (el.dataset.open) {
+        var d = document.getElementById(el.dataset.open);
+        if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth" }); }
+      }
+    });
+  });
+  window.addEventListener("resize", placePill);
+  var lastY = window.pageYOffset || 0;
+  window.addEventListener("scroll", function () {
+    var dock = $("#navDock"); if (!dock) return;
+    var y = window.pageYOffset || 0;
+    if (window.innerWidth < 760) { dock.classList.remove("is-hidden"); lastY = y; return; }
+    if (y < 40) dock.classList.remove("is-hidden");
+    else if (y > lastY + 8) dock.classList.add("is-hidden");
+    else if (y < lastY - 6) dock.classList.remove("is-hidden");
+    lastY = y;
+  }, { passive: true });
+
+  /* ---------- konfirmasi hapus (dialog, fallback confirm) ---------- */
+  var confirmResolve = null;
+  function askConfirm(msg) {
+    var dlg = $("#confirmDialog");
+    if (!dlg || typeof dlg.showModal !== "function") return Promise.resolve(window.confirm(msg));
+    $("#confirmMsg").textContent = msg;
+    dlg.showModal();
+    return new Promise(function (res) { confirmResolve = res; });
+  }
+  $("#confirmNo").addEventListener("click", function () {
+    $("#confirmDialog").close(); if (confirmResolve) confirmResolve(false);
+  });
+  $("#confirmYes").addEventListener("click", function () {
+    $("#confirmDialog").close(); if (confirmResolve) confirmResolve(true);
+  });
 
   /* ---------- render ---------- */
+  function pendingCount() {
+    return state.reviews.filter(function (r) { return !r.approved; }).length;
+  }
   function renderStats() {
-    var stats = [["Karya", state.works.length], ["Project", state.projects.length],
-                 ["Ulasan", state.reviews.length], ["Pesan", state.messages.length]];
-    $("#dashStats").innerHTML = stats.map(function (s) {
-      return '<div class="dstat"><div class="ds-top"><span>' + s[0] + '</span></div><b>' + s[1] + "</b></div>";
-    }).join("");
     var cats = {};
-    state.works.forEach(function (w) { if (w.category) cats[w.category] = 1; });
-    $("#catList").innerHTML = Object.keys(cats).map(function (c) {
+    state.works.forEach(function (w) { cats[(w.category || "").trim() || "Lainnya"] = 1; });
+    var pending = pendingCount();
+    $("#dashStats").innerHTML =
+      '<div class="dstat"><div class="ds-top"><small>Total karya</small><span class="ds-ic">' + icon("folder") + "</span></div><b>" + state.works.length + "</b></div>" +
+      '<div class="dstat"><div class="ds-top"><small>Total album</small><span class="ds-ic">' + icon("book") + "</span></div><b>" + Object.keys(cats).length + "</b></div>" +
+      '<button type="button" class="dstat' + (pending ? " has-dot" : "") + '" data-goto-reviews style="text-align:left;cursor:pointer;font:inherit;color:inherit">' +
+        '<div class="ds-top"><small>Ulasan menunggu</small><span class="ds-ic">' + icon("star") + "</span></div><b>" + pending + "</b></button>";
+    var rb = $("[data-goto-reviews]");
+    if (rb) rb.addEventListener("click", function () { switchSec("reviews"); window.scrollTo(0, 0); });
+    $("#worksCnt").textContent = state.works.length;
+    $("#projectsCnt").textContent = state.projects.length + " project";
+    $("#messagesCnt").textContent = state.messages.length + " pesan";
+    var pb = $("#pendingBadge");
+    pb.hidden = !pending;
+    pb.textContent = pending + " menunggu persetujuan";
+    var dp = $("#dockPending");
+    dp.hidden = !pending; dp.textContent = pending;
+    requestAnimationFrame(placePill);
+    /* datalist + chips kategori */
+    var counts = {};
+    state.works.forEach(function (w) {
+      var c = (w.category || "").trim() || "Lainnya";
+      counts[c] = (counts[c] || 0) + 1;
+    });
+    $("#catList").innerHTML = Object.keys(counts).map(function (c) {
       return '<option value="' + esc(c) + '">';
     }).join("");
+    $("#catChips").innerHTML =
+      '<button type="button" class="chip' + (curCat === "*" ? " on" : "") + '" data-f="*">Semua</button>' +
+      Object.keys(counts).map(function (c) {
+        return '<button type="button" class="chip' + (curCat === c ? " on" : "") + '" data-f="' + esc(c) + '">' +
+          esc(c) + " <small>" + counts[c] + "</small></button>";
+      }).join("");
+    $$("#catChips .chip").forEach(function (b) {
+      b.addEventListener("click", function () {
+        curCat = b.dataset.f;
+        $$("#catChips .chip").forEach(function (x) { x.classList.toggle("on", x === b); });
+        filterWorks();
+      });
+    });
   }
-  function itemCard(inner, actions) {
-    return '<article class="card adm-item">' + inner +
-      (state.seedMode ? "" : '<div class="adm-row">' + actions + "</div>") + "</article>";
+  function filterWorks() {
+    var shown = 0;
+    $$("#worksGrid .wcard").forEach(function (c) {
+      var ok = (curCat === "*" || c.dataset.cat === curCat) &&
+               (!curQ || (c.dataset.q || "").indexOf(curQ) >= 0);
+      c.hidden = !ok; if (ok) shown++;
+    });
+    $("#emptyFilter").hidden = shown > 0 || !state.works.length;
   }
+  $("#workSearch").addEventListener("input", function () {
+    curQ = this.value.trim().toLowerCase(); filterWorks();
+  });
+
   function renderWorks() {
+    if (!state.works.length) {
+      $("#worksGrid").innerHTML = '<div class="card empty-state"><p>Belum ada karya di rak. Unggah karya pertamamu lewat form di atas.</p></div>';
+      return;
+    }
     $("#worksGrid").innerHTML = state.works.map(function (w) {
-      return itemCard(
-        (w.image ? '<img src="' + esc(imgSrc(w.image)) + '" alt="" loading="lazy">' : "") +
-        "<h3>" + esc(w.title) + "</h3><small>" + esc(w.category || "Lainnya") +
-        " · sort " + esc(w.sort) + "</small>",
-        '<button class="btn sm ghost" data-edit-work="' + esc(docId(w)) + '">Edit</button>' +
-        '<button class="btn sm d" data-del-work="' + esc(docId(w)) + '">Hapus</button>');
-    }).join("") || '<div class="card empty-state">Belum ada karya.</div>';
+      var cat = (w.category || "").trim() || "Lainnya";
+      var cc = hex(w.cover_color, "#e9e5db"), sc = hex(w.spine_color, "#cfc9bb");
+      return '<article class="card wcard" data-cat="' + esc(cat) + '" data-q="' +
+        esc((w.title + " " + cat + " " + (w.description || "")).toLowerCase()) + '">' +
+        '<div class="wbook" style="--cc:' + cc + ";--sc:" + sc + '">' +
+          (w.image ? '<img src="' + esc(imgSrc(w.image)) + '" alt="' + esc(w.title) + '" loading="lazy" decoding="async">' : "") +
+          '<span class="wsort" title="Urutan">#' + esc(w.sort == null ? 0 : w.sort) + "</span></div>" +
+        '<div class="winfo"><b>' + esc(w.title) + "</b><small>" + esc(cat) + "</small></div>" +
+        (state.seedMode ? "" :
+          '<div class="wacts">' +
+            '<button type="button" class="icon-b" data-sort-work="' + esc(docId(w)) + '" data-delta="-1" title="Geser lebih awal (urutan -1)" aria-label="Urutan minus">−</button>' +
+            '<button type="button" class="icon-b" data-sort-work="' + esc(docId(w)) + '" data-delta="1" title="Geser lebih akhir (urutan +1)" aria-label="Urutan plus">+</button>' +
+            '<button type="button" class="btn sm ghost" data-edit-work="' + esc(docId(w)) + '">Edit</button>' +
+            '<button type="button" class="btn sm d" data-del-work="' + esc(docId(w)) + '">Hapus</button>' +
+          "</div>") +
+        "</article>";
+    }).join("");
+    filterWorks();
   }
+
   function renderProjects() {
+    if (!state.projects.length) {
+      $("#projectsGrid").innerHTML = '<div class="card empty-state"><p>Belum ada project. Tambahkan tautan pertama di atas.</p></div>';
+      return;
+    }
     $("#projectsGrid").innerHTML = state.projects.map(function (p) {
-      return itemCard(
-        (p.image ? '<img src="' + esc(imgSrc(p.image)) + '" alt="" loading="lazy">' : "") +
-        "<h3>" + esc(p.title) + "</h3><small>" + esc(p.url) +
-        (p.visible ? "" : " · tersembunyi") + "</small>",
-        '<button class="btn sm ghost" data-edit-project="' + esc(docId(p)) + '">Edit</button>' +
-        '<button class="btn sm d" data-del-project="' + esc(docId(p)) + '">Hapus</button>');
-    }).join("") || '<div class="card empty-state">Belum ada project.</div>';
+      var id = esc(docId(p));
+      return '<details class="card pj-admin"><summary>' +
+        (p.image ? '<img class="pj-thumb" src="' + esc(imgSrc(p.image)) + '" alt="" loading="lazy">' : "") +
+        '<span class="pj-sum"><b>' + esc(p.title) + "</b><small>" + esc(p.url) + "</small></span>" +
+        (p.visible ? "" : '<span class="badge wait">Disembunyikan</span>') +
+        "</summary>" +
+        (state.seedMode ? "" :
+          '<form class="pj-edit" data-project-form="' + id + '">' +
+            '<div class="row2">' +
+              '<label class="fld"><span>Judul</span><input name="title" value="' + esc(p.title) + '" required maxlength="150"></label>' +
+              '<label class="fld"><span>Tautan</span><input name="url" value="' + esc(p.url) + '" required maxlength="500"></label>' +
+            "</div>" +
+            '<label class="fld"><span>Deskripsi</span><textarea name="description" rows="3" maxlength="5000">' + esc(p.description || "") + "</textarea></label>" +
+            '<div class="row2">' +
+              '<label class="fld"><span>Urutan</span><input name="sort" type="number" value="' + esc(p.sort == null ? 0 : p.sort) + '"></label>' +
+              '<label class="fld"><span>Ganti gambar manual</span><input type="file" name="imageFile" accept="image/jpeg,image/png,image/webp,image/gif"></label>' +
+            "</div>" +
+            '<label class="chk"><input type="checkbox" name="visible"' + (p.visible ? " checked" : "") + "> Tampil di situs</label>" +
+            '<div class="rc-acts">' +
+              '<button class="btn sm primary" type="submit">Simpan</button>' +
+              '<a class="btn sm ghost" href="' + esc(p.url) + '" target="_blank" rel="noopener">Buka tautan</a>' +
+              '<button type="button" class="btn sm d" data-del-project="' + id + '">Hapus</button>' +
+              '<span class="upload-msg" data-project-msg></span>' +
+            "</div></form>") +
+        "</details>";
+    }).join("");
+    $$("[data-project-form]").forEach(function (form) {
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var fd = new FormData(form);
+        var data = {
+          title: fd.get("title"), url: fd.get("url"), description: fd.get("description"),
+          sort: parseInt(fd.get("sort"), 10) || 0,
+          visible: !!form.querySelector("[name=visible]").checked
+        };
+        var msg = form.querySelector("[data-project-msg]"); msg.textContent = "Menyimpan…";
+        maybeUpload(form.querySelector("[name=imageFile]")).then(function (img) {
+          if (img) data.image = img;
+          return A.update("projects", form.dataset.projectForm, data);
+        }).then(function () { toast("Project tersimpan."); return loadAppwrite(); })
+          .catch(function (e) { msg.textContent = "Gagal: " + e.message; });
+      });
+    });
   }
+
   function renderReviews() {
+    if (!state.reviews.length) {
+      $("#reviewsGrid").innerHTML = '<div class="card empty-state"><p>Belum ada ulasan masuk.</p></div>';
+      return;
+    }
     $("#reviewsGrid").innerHTML = state.reviews.map(function (r) {
-      return itemCard(
-        '<span class="badge ' + (r.approved ? "ok" : "wait") + '">' +
-        (r.approved ? "Tampil" : "Menunggu") + "</span>" +
-        "<h3>" + "★".repeat(r.rating || 5) + "</h3><p>" + esc(r.message) + "</p><small>— " +
-        esc(r.name) + "</small>",
-        '<button class="btn sm ' + (r.approved ? "ghost" : "primary") + '" data-toggle-review="' +
-        esc(docId(r)) + '">' + (r.approved ? "Sembunyikan" : "Setujui") + "</button>" +
-        '<button class="btn sm d" data-del-review="' + esc(docId(r)) + '">Hapus</button>');
-    }).join("") || '<div class="card empty-state">Belum ada ulasan.</div>';
+      var rating = Math.max(0, Math.min(5, r.rating || 5));
+      return '<article class="card rcard' + (r.approved ? "" : " is-wait") + '">' +
+        '<div class="rc-top"><div><b>' + esc(r.name) + '</b> ' +
+          '<span class="stars" aria-label="' + rating + ' dari 5">' + "★".repeat(rating) + "☆".repeat(5 - rating) + "</span></div>" +
+          '<div class="rc-meta"><span class="badge ' + (r.approved ? "ok" : "wait") + '">' +
+            (r.approved ? "Tampil" : "Menunggu") + "</span>" +
+            (fmtDate(r) ? "<small>" + esc(fmtDate(r)) + "</small>" : "") + "</div></div>" +
+        '<p class="rc-msg">' + esc(r.message).replace(/\n/g, "<br>") + "</p>" +
+        (state.seedMode ? "" :
+          '<div class="rc-acts">' +
+            '<button type="button" class="btn sm ' + (r.approved ? "ghost" : "primary") + '" data-toggle-review="' + esc(docId(r)) + '">' +
+              (r.approved ? "Sembunyikan" : "Setujui") + "</button>" +
+            '<button type="button" class="btn sm d" data-del-review="' + esc(docId(r)) + '">Hapus</button>' +
+          "</div>") +
+        "</article>";
+    }).join("");
   }
+
   function renderMessages() {
+    if (!state.messages.length) {
+      $("#messagesGrid").innerHTML = '<div class="card empty-state"><p>Belum ada pesan masuk.</p></div>';
+      return;
+    }
     $("#messagesGrid").innerHTML = state.messages.map(function (m) {
-      return itemCard("<h3>" + esc(m.name) + "</h3><small>" + esc(m.email || "") +
-        "</small><p>" + esc(m.message) + "</p>",
-        '<button class="btn sm d" data-del-message="' + esc(docId(m)) + '">Hapus</button>');
-    }).join("") || '<div class="card empty-state">Belum ada pesan.</div>';
+      return '<article class="card rcard">' +
+        '<div class="rc-top"><div><b>' + esc(m.name) + "</b>" +
+          (m.email ? ' <small class="mc-email">' + esc(m.email) + "</small>" : "") + "</div>" +
+          '<div class="rc-meta">' + (fmtDate(m) ? "<small>" + esc(fmtDate(m)) + "</small>" : "") + "</div></div>" +
+        '<p class="rc-msg">' + esc(m.message).replace(/\n/g, "<br>") + "</p>" +
+        (state.seedMode ? "" :
+          '<div class="rc-acts"><button type="button" class="btn sm d" data-del-message="' + esc(docId(m)) + '">Hapus</button></div>') +
+        "</article>";
+    }).join("");
   }
-  var SETTING_FIELDS = ["site_name", "owner", "tagline", "hero_l1", "hero_l2", "tag_a", "tag_b",
-    "album_title", "about_title", "about", "skills", "role_words", "id_handle", "id_role",
-    "id_status", "location", "instagram", "tiktok", "telegram", "whatsapp", "email",
-    "accent", "layout_default", "orbit_speed", "panel_tag", "project_intro",
-    "donate_title", "donate_subtitle"];
+
+  /* ---------- pengaturan: grup accordion seperti panel lama ---------- */
+  var SETTING_GROUPS = [
+    ["Identitas & Logo", [
+      ["logo_text", "Huruf logo (jika tanpa gambar)"], ["site_name", "Nama situs / studio"],
+      ["owner", "Nama Anda"], ["tagline", "Tagline", "area"]]],
+    ["Hero & Teks Beranda", [
+      ["hero_l1", "Headline baris 1 bagian 1 (mis. Porto)"],
+      ["hero_l2", "Headline baris 1 bagian 2 (mis. Folio menjadi Portofolio)"],
+      ["tag_a", "Headline baris 2 bagian 1 (mis. Graphic)"],
+      ["tag_b", "Headline baris 2 bagian 2 (mis. Designer)"],
+      ["panel_tag", "Tag kecil di atas headline (mis. #Portfolio)"],
+      ["location", "Lokasi (mis. Indonesia)"],
+      ["album_title", "Judul bagian Album (mis. Hasil desain.)"],
+      ["about_title", "Judul bagian Tentang (mis. Halo Semuanya!)"],
+      ["project_intro", "Teks pengantar halaman Project", "area"],
+      ["role_words", "Kata peran / role (pisahkan koma)"]]],
+    ["Tentang & Skill (Logo + Persentase)", [
+      ["about", "Tentang saya", "area"],
+      ["skills", "Skill & persentase (pisahkan koma, mis. Photoshop:95, Illustrator:90)"]]],
+    ["Kontak & Media Sosial", [
+      ["email", "Email"], ["whatsapp", "WhatsApp (format 628xxx)"],
+      ["instagram", "Username Instagram (tanpa @)"], ["tiktok", "Username TikTok (tanpa @)"],
+      ["telegram", "Username Telegram (tanpa @)"]]],
+    ["ID Card & Foto Profil", [
+      ["id_handle", "Handle di kartu (tanpa @)"],
+      ["id_role", "Jabatan di kartu & Contact (mis. Graphic Designer)"],
+      ["id_status", "Status (ticker & strip kartu, mis. SIAP MENERIMA PROYEK)"]]],
+    ["Tampilan Folio Room", [
+      ["accent", "Warna aksen (ikut mengubah warna folder karya)", "accent"],
+      ["layout_default", "Tata letak bawaan beranda", "layout"],
+      ["orbit_speed", "Kecepatan orbit (0 = diam, 1 = normal, maks 5)"]]],
+    ["Donasi / Traktir Kopi", [
+      ["donate_title", "Judul tombol donasi (mis. Traktir kopi)"],
+      ["donate_subtitle", "Keterangan singkat tombol donasi"]], "donateSection"]
+  ];
+  var SETTING_FIELDS = [];
+  SETTING_GROUPS.forEach(function (g) { g[1].forEach(function (f) { SETTING_FIELDS.push(f[0]); }); });
+
   function settingsMap() {
     var m = {};
     if (Array.isArray(state.settings)) state.settings.forEach(function (s) { m[s.k] = s; });
@@ -97,15 +348,60 @@
   }
   function renderSettings() {
     var m = settingsMap();
-    $("#settingsFields").innerHTML = SETTING_FIELDS.map(function (k) {
-      var v = m[k] ? m[k].v : "";
-      var long = String(v).length > 80 || k === "about";
-      return '<label class="fld' + (long ? " wide" : "") + '"><span>' + esc(k) + "</span>" +
-        (long
-          ? '<textarea class="inp" name="' + esc(k) + '" rows="4">' + esc(v) + "</textarea>"
-          : '<input class="inp" name="' + esc(k) + '" value="' + esc(v) + '">') + "</label>";
+    function val(k) { return m[k] ? m[k].v : ""; }
+    $("#settingsFields").innerHTML = SETTING_GROUPS.map(function (g, gi) {
+      var fields = g[1].map(function (f) {
+        var k = f[0], label = f[1], kind = f[2], v = val(k);
+        if (kind === "accent") {
+          var acc = hex(v, "#ff2a2d");
+          return '<div class="fld"><span>' + esc(label) + '</span><div class="accent-pick">' +
+            '<input type="color" id="accColor" value="' + acc + '" aria-label="Pilih warna aksen">' +
+            '<input type="text" id="accHex" name="accent" value="' + esc(v || acc) + '" pattern="^#[0-9a-fA-F]{6}$" maxlength="7" aria-label="Kode hex warna aksen">' +
+            "</div></div>";
+        }
+        if (kind === "layout") {
+          return '<label class="fld"><span>' + esc(label) + '</span><select name="layout_default">' +
+            '<option value="orbit"' + (v !== "grid" ? " selected" : "") + ">Orbit 3D (bawaan)</option>" +
+            '<option value="grid"' + (v === "grid" ? " selected" : "") + ">Grid</option></select></label>";
+        }
+        var long = kind === "area" || String(v).length > 80;
+        return '<label class="fld"><span>' + esc(label) + "</span>" +
+          (long
+            ? '<textarea name="' + esc(k) + '" rows="4">' + esc(v) + "</textarea>"
+            : '<input name="' + esc(k) + '" value="' + esc(v) + '">') + "</label>";
+      }).join("");
+      return '<details class="card sect"' + (gi === 0 ? " open" : "") + (g[2] ? ' id="' + g[2] + '"' : "") + ">" +
+        "<summary><span>" + ("0" + (gi + 1)).slice(-2) + "</span><b>" + esc(g[0]) + "</b></summary>" +
+        '<div class="sect-body">' + fields + "</div></details>";
     }).join("");
+    var accColor = $("#accColor"), accHex = $("#accHex");
+    if (accColor && accHex) {
+      accColor.addEventListener("input", function () {
+        accHex.value = accColor.value;
+        document.documentElement.style.setProperty("--accent", accColor.value);
+      });
+      accHex.addEventListener("input", function () {
+        if (/^#[0-9a-fA-F]{6}$/.test(accHex.value)) {
+          accColor.value = accHex.value;
+          document.documentElement.style.setProperty("--accent", accHex.value);
+        }
+      });
+    }
+    /* identitas + aksen mengikuti pengaturan, seperti panel lama */
+    var site = val("site_name"), owner = val("owner"), logoTxt = (val("logo_text") || "").trim();
+    if (site) { $("#brandName").textContent = site; document.title = "Admin — " + site; }
+    $("#brandLogo").textContent = logoTxt || (site ? site.charAt(0).toUpperCase() : "A");
+    if (owner) $("#heroOwner").textContent = owner;
+    var acc = hex(val("accent"), "");
+    if (acc) document.documentElement.style.setProperty("--accent", acc);
   }
+  $("#accOpenAll").addEventListener("click", function () {
+    $$("#settingsForm details").forEach(function (d) { d.open = true; });
+  });
+  $("#accCloseAll").addEventListener("click", function () {
+    $$("#settingsForm details").forEach(function (d) { d.open = false; });
+  });
+
   function renderAll() {
     renderStats(); renderWorks(); renderProjects(); renderReviews(); renderMessages(); renderSettings();
   }
@@ -135,17 +431,9 @@
   }
   function showPanel() {
     $("#loginStage").hidden = true; $("#panel").hidden = false;
-    document.body.className = "is-admin";
+    document.body.className = "is-admin has-js";
     switchSec("works");
   }
-  function switchSec(name) {
-    document.querySelectorAll(".adm-sec").forEach(function (s) {
-      s.classList.toggle("on", s.id === "sec-" + name);
-    });
-  }
-  document.querySelectorAll(".adm-tab").forEach(function (b) {
-    b.addEventListener("click", function () { switchSec(b.dataset.sec); });
-  });
 
   /* ---------- auth ---------- */
   if (!A.ready()) {
@@ -179,80 +467,112 @@
     if (!f) return Promise.resolve(null);
     return A.upload(f).then(function (res) { return "appwrite:" + res.$id; });
   }
-  function bindCrud(formId, col, fields, msgId, cancelId, titleId) {
+  function formData(form, fields) {
+    var fd = new FormData(form), data = {};
+    fields.forEach(function (f) {
+      var v = fd.get(f);
+      if (f === "sort") v = parseInt(v, 10) || 0;
+      if (f === "visible") v = !!form.querySelector("[name=visible]").checked;
+      data[f] = v;
+    });
+    return data;
+  }
+  function bindAdd(formId, col, fields, msgId, onDone) {
     var form = $(formId);
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
-      if (state.seedMode) { toast("Mode pratinjau — sambungkan Appwrite dulu."); return; }
-      var fd = new FormData(form), data = {};
-      fields.forEach(function (f) {
-        var v = fd.get(f);
-        if (f === "sort") v = parseInt(v, 10) || 0;
-        if (f === "visible") v = !!form.querySelector("[name=visible]").checked;
-        data[f] = v;
-      });
+      if (state.seedMode) { toast("Mode pratinjau — sambungkan Appwrite dulu.", true); return; }
+      var data = formData(form, fields);
       var msg = $(msgId); msg.textContent = "Menyimpan…";
       maybeUpload(form.querySelector("[name=imageFile]")).then(function (img) {
         if (img) data.image = img;
-        return editing[col]
-          ? A.update(col, editing[col], data)
-          : A.create(col, data);
+        return A.create(col, data);
       }).then(function () {
-        msg.textContent = ""; form.reset(); editing[col] = null;
-        $(cancelId).hidden = true; toast("Tersimpan."); return loadAppwrite();
+        msg.textContent = ""; form.reset(); toast("Tersimpan.");
+        if (onDone) onDone();
+        return loadAppwrite();
       }).catch(function (err) { msg.textContent = "Gagal: " + err.message; });
     });
-    $(cancelId).addEventListener("click", function () {
-      form.reset(); editing[col] = null; $(cancelId).hidden = true;
-      $(titleId).textContent = col === "works" ? "Tambah karya" : "Tambah project";
-    });
   }
-  bindCrud("#workForm", "works",
+  bindAdd("#workForm", "works",
     ["title", "category", "description", "sort", "cover_color", "spine_color", "paper_color"],
-    "#workMsg", "#workCancel", "#workFormTitle");
-  bindCrud("#projectForm", "projects",
-    ["title", "url", "description", "sort", "visible"],
-    "#projectMsg", "#projectCancel", "#projectFormTitle");
+    "#workMsg", resetWorkPreview);
+  bindAdd("#projectForm", "projects",
+    ["title", "url", "description", "sort", "visible"], "#projectMsg");
 
-  function fillForm(formId, item, fields) {
-    var form = $(formId);
-    fields.forEach(function (f) {
-      var input = form.querySelector("[name=" + f + "]");
-      if (!input) return;
-      if (input.type === "checkbox") input.checked = !!item[f];
-      else input.value = item[f] == null ? "" : item[f];
-    });
-    form.scrollIntoView({ behavior: "smooth" });
+  /* dialog edit karya */
+  var editDlg = $("#editDialog");
+  function openEditWork(w) {
+    editingWorkId = docId(w);
+    $("#e_title").value = w.title || "";
+    $("#e_cat").value = w.category || "";
+    $("#e_desc").value = w.description || "";
+    $("#e_sort").value = w.sort == null ? 0 : w.sort;
+    $("#e_cc").value = hex(w.cover_color, "#e9e5db");
+    $("#e_sc").value = hex(w.spine_color, "#cfc9bb");
+    $("#e_pc").value = hex(w.paper_color, "#fbf8f1");
+    $("#e_img").value = "";
+    $("#e_imgprev").src = imgSrc(w.image);
+    $("#editMsg").textContent = "";
+    if (typeof editDlg.showModal === "function") editDlg.showModal();
   }
+  $("#editClose").addEventListener("click", function () { editDlg.close(); });
+  $("#editCancel").addEventListener("click", function () { editDlg.close(); });
+  $("#e_img").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    if (f) $("#e_imgprev").src = URL.createObjectURL(f);
+  });
+  $("#editWorkForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (state.seedMode || !editingWorkId) return;
+    var form = ev.target;
+    var data = formData(form, ["title", "category", "description", "sort", "cover_color", "spine_color", "paper_color"]);
+    var msg = $("#editMsg"); msg.textContent = "Menyimpan…";
+    maybeUpload(form.querySelector("[name=imageFile]")).then(function (img) {
+      if (img) data.image = img;
+      return A.update("works", editingWorkId, data);
+    }).then(function () {
+      msg.textContent = ""; editDlg.close(); toast("Karya tersimpan.");
+      return loadAppwrite();
+    }).catch(function (err) { msg.textContent = "Gagal: " + err.message; });
+  });
+
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("button"); if (!b || state.seedMode) return;
     function find(list, id) { return list.filter(function (x) { return docId(x) === id; })[0]; }
     function del(col, id, label) {
-      if (!confirm("Hapus " + label + " ini?")) return;
-      A.remove(col, id).then(loadAppwrite).then(function () { toast("Terhapus."); })
-        .catch(function (e) { alertBox("Gagal hapus: " + e.message); });
+      askConfirm("Hapus " + label + " ini? Tindakan ini tidak dapat dibatalkan.").then(function (ok) {
+        if (!ok) return;
+        A.remove(col, id).then(loadAppwrite).then(function () { toast("Terhapus."); })
+          .catch(function (e) { alertBox("Gagal hapus: " + e.message); });
+      });
     }
     if (b.dataset.editWork) {
-      var w = find(state.works, b.dataset.editWork); editing.works = b.dataset.editWork;
-      $("#workFormTitle").textContent = "Edit karya"; $("#workCancel").hidden = false;
-      fillForm("#workForm", w, ["title", "category", "description", "sort", "cover_color", "spine_color", "paper_color"]);
-    } else if (b.dataset.delWork) del("works", b.dataset.delWork, "karya");
-    else if (b.dataset.editProject) {
-      var p = find(state.projects, b.dataset.editProject); editing.projects = b.dataset.editProject;
-      $("#projectFormTitle").textContent = "Edit project"; $("#projectCancel").hidden = false;
-      fillForm("#projectForm", p, ["title", "url", "description", "sort", "visible"]);
-    } else if (b.dataset.delProject) del("projects", b.dataset.delProject, "project");
-    else if (b.dataset.toggleReview) {
+      var w = find(state.works, b.dataset.editWork);
+      if (w) openEditWork(w);
+    } else if (b.dataset.delWork) {
+      var dw = find(state.works, b.dataset.delWork);
+      del("works", b.dataset.delWork, "karya “" + (dw ? dw.title : "") + "”");
+    } else if (b.dataset.sortWork) {
+      var sw = find(state.works, b.dataset.sortWork);
+      if (sw) A.update("works", b.dataset.sortWork,
+        { sort: (parseInt(sw.sort, 10) || 0) + parseInt(b.dataset.delta, 10) })
+        .then(loadAppwrite).catch(function (e) { alertBox("Gagal: " + e.message); });
+    } else if (b.dataset.delProject) {
+      var dp = find(state.projects, b.dataset.delProject);
+      del("projects", b.dataset.delProject, "project “" + (dp ? dp.title : "") + "”");
+    } else if (b.dataset.toggleReview) {
       var r = find(state.reviews, b.dataset.toggleReview);
       A.update("reviews", b.dataset.toggleReview, { approved: !r.approved })
-        .then(loadAppwrite).catch(function (e) { alertBox("Gagal: " + e.message); });
+        .then(loadAppwrite).then(function () { toast(r.approved ? "Ulasan disembunyikan." : "Ulasan disetujui."); })
+        .catch(function (e) { alertBox("Gagal: " + e.message); });
     } else if (b.dataset.delReview) del("reviews", b.dataset.delReview, "ulasan");
     else if (b.dataset.delMessage) del("messages", b.dataset.delMessage, "pesan");
   });
 
   $("#settingsForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    if (state.seedMode) { toast("Mode pratinjau — sambungkan Appwrite dulu."); return; }
+    if (state.seedMode) { toast("Mode pratinjau — sambungkan Appwrite dulu.", true); return; }
     var fd = new FormData(ev.target), m = settingsMap(), jobs = [];
     SETTING_FIELDS.forEach(function (k) {
       var v = String(fd.get(k) || "");
@@ -264,4 +584,76 @@
       msg.textContent = ""; toast("Pengaturan tersimpan."); return loadAppwrite();
     }).catch(function (e) { msg.textContent = "Gagal: " + e.message; });
   });
+
+  /* ---------- form tambah karya: preview folder + dropzone (seperti panel lama) ---------- */
+  var pBook = $("#prevBook"), pImg = $("#prevImg"), pPh = $("#prevPh"),
+      pTitle = $("#prevTitle"), pCat = $("#prevCat");
+  var fTitle = $("#w_title"), fCat = $("#w_cat"), fImg = $("#w_img"),
+      dz = $("#dropzone"), dzFile = $("#dzFile");
+  var fAuto = $("#w_auto"), fPicks = $("#w_picks"),
+      fCC = $("#w_cc"), fSC = $("#w_sc"), fPC = $("#w_pc");
+  function syncBookText() {
+    pTitle.textContent = fTitle.value.trim() || "Judul Karya";
+    pCat.textContent = (fCat.value.trim() || "Kategori") + " · " + new Date().getFullYear();
+  }
+  fTitle.addEventListener("input", syncBookText);
+  fCat.addEventListener("input", syncBookText);
+  syncBookText();
+  function syncColors() {
+    fPicks.hidden = !!fAuto.checked;
+    if (!fAuto.checked) {
+      pBook.style.setProperty("--cc", fCC.value);
+      pBook.style.setProperty("--sc", fSC.value);
+      pBook.style.setProperty("--pc", fPC.value);
+    }
+  }
+  fAuto.addEventListener("change", syncColors);
+  [fCC, fSC, fPC].forEach(function (el) { el.addEventListener("input", syncColors); });
+  syncColors();
+  function handleFile(file) {
+    if (!file) return;
+    dzFile.textContent = file.name + " (" + (file.size / 1024 / 1024).toFixed(2) + " MB)";
+    var url = URL.createObjectURL(file);
+    pImg.onload = function () {
+      if (fAuto.checked) {
+        try {
+          var cv = document.createElement("canvas"); cv.width = 16; cv.height = 16;
+          var ctx = cv.getContext("2d"); ctx.drawImage(pImg, 0, 0, 16, 16);
+          var d = ctx.getImageData(0, 0, 16, 16).data, r = 0, g = 0, b = 0, n = 0;
+          for (var i = 0; i < d.length; i += 4) {
+            if (d[i + 3] > 120) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+          }
+          if (n > 0) {
+            r = Math.round(r / n); g = Math.round(g / n); b = Math.round(b / n);
+            var hexC = "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+            var dark = "#" + ((1 << 24) + (Math.round(r * 0.82) << 16) +
+              (Math.round(g * 0.82) << 8) + Math.round(b * 0.82)).toString(16).slice(1);
+            pBook.style.setProperty("--cc", hexC); pBook.style.setProperty("--sc", dark);
+            fCC.value = hexC; fSC.value = dark;
+          }
+        } catch (e) {}
+      }
+      URL.revokeObjectURL(url);
+    };
+    pImg.src = url; pImg.hidden = false; pPh.hidden = true;
+  }
+  fImg.addEventListener("change", function () { handleFile(fImg.files && fImg.files[0]); });
+  ["dragenter", "dragover"].forEach(function (ev) {
+    dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove("over"); });
+  });
+  dz.addEventListener("drop", function (e) {
+    var files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files.length) {
+      try { var dt = new DataTransfer(); dt.items.add(files[0]); fImg.files = dt.files; } catch (er) {}
+      handleFile(files[0]);
+    }
+  });
+  function resetWorkPreview() {
+    pImg.hidden = true; pImg.removeAttribute("src"); pPh.hidden = false;
+    dzFile.textContent = "Belum ada file dipilih";
+    fAuto.checked = true; syncColors(); syncBookText();
+  }
 })();

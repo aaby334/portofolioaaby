@@ -9,122 +9,275 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/admin.css">
-<style>
-  .adm-sec{display:none}.adm-sec.on{display:block}
-  .adm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
-  .adm-item img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:14px;background:var(--paper)}
-  .adm-item h3{margin:10px 0 2px;font-size:15px}.adm-item small{color:var(--mute)}
-  .adm-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-  .adm-form{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
-  .adm-form .wide{grid-column:1/-1}
-  @media(max-width:640px){.adm-form{grid-template-columns:1fr}}
-  textarea.inp,input.inp,select.inp{width:100%}
-</style>
+<style>.adm-sec{display:none}.adm-sec.on{display:block}</style>
 </head>
 <body class="is-login">
 
 <!-- LOGIN -->
-<div class="login-stage" id="loginStage">
+<main class="login-stage" id="loginStage">
   <div class="login-aura" aria-hidden="true"></div>
   <form class="card login" id="loginForm">
-    <p class="eyebrow">Panel Admin</p>
-    <h1>Aaby Graphic Designer</h1>
-    <div class="alert e" id="loginAlert" hidden></div>
-    <label class="fld"><span>Email</span><input class="inp" type="email" name="email" required autocomplete="username"></label>
-    <label class="fld"><span>Password</span><input class="inp" type="password" name="password" required autocomplete="current-password"></label>
-    <button class="btn primary full" type="submit">Masuk</button>
-    <a class="back-site" href="index.html">← Kembali ke situs</a>
+    <div class="login-emblem" aria-hidden="true">
+      <div class="lf-3d">
+        <span class="lf-back"></span>
+        <span class="lf-sheet"><b>A</b></span>
+        <span class="lf-front"></span>
+      </div>
+    </div>
+    <p class="eyebrow">Studio Admin Panel</p>
+    <h1>Masuk ke Aaby Graphic Designer</h1>
+    <div class="alert e" id="loginAlert" role="alert" hidden></div>
+    <label class="fld" for="l_email"><span>Email</span><input id="l_email" name="email" type="email" autocomplete="username" placeholder="Email" required autofocus></label>
+    <label class="fld" for="l_pass"><span>Password</span><input id="l_pass" name="password" type="password" autocomplete="current-password" placeholder="Password" required></label>
+    <button class="btn primary full" type="submit">Masuk ke Dashboard</button>
+    <a class="back-site" href="index.html">Kembali ke situs publik</a>
     <p class="aw-hint" id="setupNote" hidden style="margin-top:14px;text-align:left">
       Appwrite belum disambungkan (assets/config.js masih <code>enabled:false</code>).
-      Jalankan <code>tools/import-seed.mjs</code>, isi <code>databaseId</code>, lalu set
-      <code>enabled:true</code>. Di bawah ini pratinjau data seed (read-only).</p>
+      Di bawah ini pratinjau data seed (read-only).</p>
   </form>
-</div>
+</main>
 
 <!-- PANEL -->
 <div id="panel" hidden>
-  <div class="anav-wrap"><nav class="anav">
-    <span class="abrand"><span class="lg">A</span><b>Admin Portofolio</b></span>
-    <span class="aact">
-      <a class="apill" href="index.html">Lihat situs</a>
-      <button class="apill" id="logoutBtn" type="button">Keluar</button>
-    </span>
-  </nav></div>
-  <main class="wrap">
-    <div class="alert" id="panelAlert" hidden></div>
-    <div class="dash" id="dashStats"></div>
-
-    <div class="adm-row" role="tablist" style="margin-bottom:18px">
-      <button class="apill adm-tab" data-sec="works" type="button">Karya</button>
-      <button class="apill adm-tab" data-sec="projects" type="button">Project</button>
-      <button class="apill adm-tab" data-sec="reviews" type="button">Ulasan</button>
-      <button class="apill adm-tab" data-sec="messages" type="button">Pesan</button>
-      <button class="apill adm-tab" data-sec="settings" type="button">Pengaturan</button>
+  <header class="anav-wrap">
+    <div class="anav">
+      <a class="abrand" href="#" data-goto="works">
+        <span class="lg" id="brandLogo">A</span>
+        <b id="brandName">Aaby Graphic Designer</b>
+      </a>
+      <div class="aact">
+        <a class="apill" href="index.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Lihat Situs</span></a>
+        <button type="button" class="around" id="themeToggle" aria-label="Ganti tema (Dark / Light / Auto)" title="Ganti tema"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <button type="button" class="around" id="logoutBtn" aria-label="Keluar" title="Keluar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></button>
+      </div>
     </div>
+  </header>
 
+  <div class="wrap">
+    <div class="alert" id="panelAlert" hidden></div>
+
+    <!-- ============ KARYA ============ -->
     <section class="adm-sec" id="sec-works">
-      <div class="sec-head"><h2>Karya</h2></div>
+      <section class="card hero-admin">
+        <div class="ha-copy">
+          <p class="eyebrow">Dashboard Studio</p>
+          <h1>Halo, <span id="heroOwner">Admin</span></h1>
+          <p class="ha-sub">Kelola album karya 4:5, ulasan pengunjung, musik latar, banner Contact, dan metode donasi dari satu tempat.</p>
+        </div>
+        <div class="ha-acts">
+          <button type="button" class="btn sm ghost" data-goto="settings"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Audio Latar</span></button>
+          <button type="button" class="btn sm ghost" data-goto="settings" data-open="donateSection"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.2-4.6-9.1-8.7C1.5 8.8 3.4 5.2 7 5.2c2 0 3.6 1.1 5 2.8 1.4-1.7 3-2.8 5-2.8 3.6 0 5.5 3.6 4.1 6.6-1.9 4.1-9.1 8.7-9.1 8.7z"/></svg><span>Traktir Kopi</span></button>
+          <a class="btn sm primary" href="index.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Lihat Situs</span></a>
+        </div>
+      </section>
+
+      <section class="dash dash3" id="dashStats" aria-label="Ringkasan"></section>
+
       <form class="card add-work" id="workForm">
-        <div class="aw-head"><h3 id="workFormTitle">Tambah karya</h3>
-          <span class="aw-hint">Gambar diupload ke bucket Appwrite “portofolioaaby”.</span></div>
-        <div class="adm-form">
-          <label class="fld"><span>Judul</span><input class="inp" name="title" required maxlength="150"></label>
-          <label class="fld"><span>Kategori</span><input class="inp" name="category" maxlength="120" list="catList"><datalist id="catList"></datalist></label>
-          <label class="fld wide"><span>Deskripsi</span><textarea class="inp" name="description" rows="3" maxlength="5000"></textarea></label>
-          <label class="fld"><span>Urutan (sort)</span><input class="inp" name="sort" type="number" value="0"></label>
-          <label class="fld"><span>Gambar</span><input class="inp" name="imageFile" type="file" accept="image/*"></label>
-          <label class="fld"><span>Warna cover</span><input class="inp" name="cover_color" type="color" value="#e9e5db"></label>
-          <label class="fld"><span>Warna spine</span><input class="inp" name="spine_color" type="color" value="#c9c2b2"></label>
-          <label class="fld"><span>Warna kertas</span><input class="inp" name="paper_color" type="color" value="#fbf8f1"></label>
+        <div class="aw-head">
+          <div><p class="eyebrow">Koleksi Baru</p><h2>Tambah Karya</h2></div>
+          <span class="aw-hint">JPG / PNG / WEBP / GIF · maks 4 MB</span>
         </div>
-        <div class="aw-foot"><button class="btn primary" type="submit">Simpan karya</button>
-          <button class="btn ghost" type="button" id="workCancel" hidden>Batal edit</button>
-          <span class="upload-msg" id="workMsg"></span></div>
+        <div class="aw-cols">
+          <div class="aw-fields">
+            <div class="row2">
+              <label class="fld" for="w_title"><span>Judul karya</span><input id="w_title" name="title" placeholder="Mis. Poster Konser Musim Hujan" required maxlength="150"></label>
+              <label class="fld" for="w_cat"><span>Kategori / Album</span><input id="w_cat" name="category" list="catList" placeholder="Mis. Poster, Branding, Social Media" maxlength="120"></label>
+              <datalist id="catList"></datalist>
+            </div>
+            <label class="fld" for="w_desc"><span>Deskripsi singkat</span><textarea id="w_desc" name="description" rows="3" placeholder="Cerita singkat di balik karya ini…" maxlength="5000"></textarea></label>
+            <div class="row2">
+              <label class="fld" for="w_sort"><span>Urutan (kecil tampil duluan)</span><input id="w_sort" name="sort" type="number" value="0"></label>
+              <div class="fld">
+                <span>Warna buku</span>
+                <div class="color-row">
+                  <label class="chk"><input type="checkbox" name="color_auto" value="1" id="w_auto" checked> Otomatis dari gambar</label>
+                  <div class="color-picks" id="w_picks" hidden>
+                    <label title="Cover"><input type="color" name="cover_color" id="w_cc" value="#e9e5db"><small>Cover</small></label>
+                    <label title="Spine"><input type="color" name="spine_color" id="w_sc" value="#cfc9bb"><small>Spine</small></label>
+                    <label title="Endpaper"><input type="color" name="paper_color" id="w_pc" value="#fbf8f1"><small>Kertas</small></label>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="dropzone" id="dropzone">
+              <input type="file" name="imageFile" id="w_img" accept="image/jpeg,image/png,image/webp,image/gif">
+              <div class="dz-body">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M12 3v12"/><circle cx="12" cy="5" r="1.5" fill="currentColor"/></svg>
+                <p><b>Seret gambar ke sini</b> atau klik untuk memilih</p>
+                <small id="dzFile">Belum ada file dipilih</small>
+              </div>
+            </div>
+            <div class="aw-foot">
+              <button class="btn primary" id="addSubmit" type="submit">Upload ke Folder Karya</button>
+              <span class="upload-msg" id="workMsg" aria-live="polite"></span>
+            </div>
+          </div>
+          <aside class="aw-prev" aria-label="Pratinjau folder 4:5">
+            <div class="pfolder-stage">
+              <div class="pfolder" id="prevBook" style="--cc:#e9e5db;--sc:#cfc9bb;--pc:#fbf8f1">
+                <div class="pf-back" aria-hidden="true"></div>
+                <div class="pf-sheet" aria-hidden="true"></div>
+                <div class="pf-poster">
+                  <img id="prevImg" alt="" hidden>
+                  <span class="pb-ph" id="prevPh">Poster 4:5</span>
+                  <span class="pf-num">01</span>
+                </div>
+                <div class="pf-front">
+                  <small id="prevCat">Kategori</small>
+                  <b id="prevTitle">Judul Karya</b>
+                </div>
+              </div>
+            </div>
+            <p class="pb-tip">Arahkan kursor untuk uji efek pop-up 4:5</p>
+          </aside>
+        </div>
       </form>
-      <div class="adm-grid" id="worksGrid"></div>
+
+      <section class="shelf-sec">
+        <div class="shelf-bar">
+          <div class="sbar-l">
+            <h2>Koleksi Karya <span class="cnt" id="worksCnt">0</span></h2>
+            <div class="fchips" id="catChips" role="group" aria-label="Filter kategori"></div>
+          </div>
+          <label class="asearch">
+            <span class="sr">Cari karya</span>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+            <input type="search" id="workSearch" placeholder="Cari judul atau kategori…" autocomplete="off">
+          </label>
+        </div>
+        <div class="grid books-grid" id="worksGrid"></div>
+        <p class="empty-filter" id="emptyFilter" hidden>Tidak ada karya yang cocok dengan pencarian/filter.</p>
+      </section>
     </section>
 
+    <!-- ============ PROJECT ============ -->
     <section class="adm-sec" id="sec-projects">
-      <div class="sec-head"><h2>Project</h2></div>
+      <div class="sec-head">
+        <div><p class="eyebrow">Menu Project</p><h2>Kelola Project</h2></div>
+        <span class="pill-badge" id="projectsCnt">0 project</span>
+      </div>
       <form class="card add-work" id="projectForm">
-        <div class="aw-head"><h3 id="projectFormTitle">Tambah project</h3></div>
-        <div class="adm-form">
-          <label class="fld"><span>Judul</span><input class="inp" name="title" required maxlength="150"></label>
-          <label class="fld"><span>URL</span><input class="inp" name="url" type="url" required maxlength="500"></label>
-          <label class="fld wide"><span>Deskripsi</span><textarea class="inp" name="description" rows="2" maxlength="5000"></textarea></label>
-          <label class="fld"><span>Urutan (sort)</span><input class="inp" name="sort" type="number" value="0"></label>
-          <label class="fld"><span>Gambar (opsional)</span><input class="inp" name="imageFile" type="file" accept="image/*"></label>
-          <label class="chk"><input type="checkbox" name="visible" checked> Tampil di situs</label>
+        <div class="aw-head">
+          <div><p class="eyebrow">Baru</p><h2>Tambah Project</h2></div>
+          <span class="aw-hint">Gambar pratinjau diambil otomatis dari tautan</span>
         </div>
-        <div class="aw-foot"><button class="btn primary" type="submit">Simpan project</button>
-          <button class="btn ghost" type="button" id="projectCancel" hidden>Batal edit</button>
-          <span class="upload-msg" id="projectMsg"></span></div>
+        <div class="row2">
+          <label class="fld" for="pj_title"><span>Judul project</span><input id="pj_title" name="title" placeholder="Mis. Website Sekolah SMAN 1" required maxlength="150"></label>
+          <label class="fld" for="pj_url"><span>Tautan website</span><input id="pj_url" name="url" type="text" inputmode="url" placeholder="https://sekolahku.sch.id" required maxlength="500"></label>
+        </div>
+        <label class="fld" for="pj_desc"><span>Deskripsi singkat (opsional)</span><textarea id="pj_desc" name="description" rows="3" maxlength="5000" placeholder="Apa yang dikerjakan di project ini…"></textarea></label>
+        <div class="row2">
+          <label class="fld" for="pj_sort"><span>Urutan (kecil tampil duluan)</span><input id="pj_sort" name="sort" type="number" value="0"></label>
+          <label class="fld" for="pj_img"><span>Gambar manual (opsional, menggantikan otomatis)</span><input id="pj_img" type="file" name="imageFile" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+        </div>
+        <label class="chk"><input type="checkbox" name="visible" checked> Tampil di situs</label>
+        <div class="aw-foot">
+          <button class="btn primary" type="submit">Tambah Project</button>
+          <span class="upload-msg" id="projectMsg" aria-live="polite"></span>
+        </div>
       </form>
-      <div class="adm-grid" id="projectsGrid"></div>
+      <div class="stack" id="projectsGrid"></div>
     </section>
 
+    <!-- ============ ULASAN ============ -->
     <section class="adm-sec" id="sec-reviews">
-      <div class="sec-head"><h2>Ulasan</h2></div>
-      <div class="adm-grid" id="reviewsGrid"></div>
+      <div class="sec-head">
+        <div><p class="eyebrow">Moderasi</p><h2>Ulasan Pengunjung</h2></div>
+        <span class="pill-badge" id="pendingBadge" hidden></span>
+      </div>
+      <div class="stack" id="reviewsGrid"></div>
     </section>
 
+    <!-- ============ PESAN ============ -->
     <section class="adm-sec" id="sec-messages">
-      <div class="sec-head"><h2>Pesan masuk</h2></div>
-      <div class="adm-grid" id="messagesGrid"></div>
+      <div class="sec-head">
+        <div><p class="eyebrow">Kotak Masuk</p><h2>Pesan Pengunjung</h2></div>
+        <span class="pill-badge" id="messagesCnt">0 pesan</span>
+      </div>
+      <div class="stack" id="messagesGrid"></div>
     </section>
 
+    <!-- ============ PENGATURAN ============ -->
     <section class="adm-sec" id="sec-settings">
-      <div class="sec-head"><h2>Pengaturan</h2></div>
-      <form class="card" id="settingsForm">
-        <div class="adm-form" id="settingsFields"></div>
-        <div class="aw-foot"><button class="btn primary" type="submit">Simpan pengaturan</button>
-          <span class="upload-msg" id="settingsMsg"></span></div>
-        <p class="aw-hint">Catatan: halaman publik dirender dari data seed statis. Perubahan di sini
+      <div class="sec-head">
+        <div><p class="eyebrow">Konfigurasi</p><h2>Pengaturan Situs</h2></div>
+        <div class="acc-tools">
+          <button type="button" class="btn sm ghost" id="accOpenAll">Buka semua</button>
+          <button type="button" class="btn sm ghost" id="accCloseAll">Tutup semua</button>
+        </div>
+      </div>
+      <form class="set-form" id="settingsForm">
+        <div id="settingsFields"></div>
+        <div class="sticky-save">
+          <span class="ss-note">Semua perubahan disimpan sekaligus.</span>
+          <span class="upload-msg" id="settingsMsg" aria-live="polite"></span>
+          <button class="btn primary" id="setSaveBtn" type="submit">Simpan Pengaturan</button>
+        </div>
+        <p class="aw-hint" style="margin-top:12px">Catatan: halaman publik dirender dari data seed statis. Perubahan di sini
           tersimpan di Appwrite dan tampil di situs setelah build ulang (tools/build.py)
           atau setelah live-data diaktifkan.</p>
       </form>
     </section>
-  </main>
+  </div>
+
+  <!-- DOCKBAR KAPSUL (LIQUID GLASS — SAMA DENGAN WEB) -->
+  <nav class="nav-dock" id="navDock" aria-label="Navigasi admin">
+    <div class="nd-track" id="ndTrack">
+      <span class="nd-pill" id="ndPill" aria-hidden="true"></span>
+      <button type="button" class="nd-item adm-tab on" data-sec="works" aria-current="page"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2.2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg><span>Karya</span></button>
+      <button type="button" class="nd-item adm-tab" data-sec="projects"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/></svg><span>Project</span></button>
+      <button type="button" class="nd-item adm-tab" data-sec="reviews"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Ulasan</span><span class="b" id="dockPending" hidden></span></button>
+      <button type="button" class="nd-item adm-tab" data-sec="messages"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg><span>Pesan</span></button>
+      <button type="button" class="nd-item adm-tab" data-sec="settings"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Pengaturan</span></button>
+    </div>
+  </nav>
+
+  <!-- Dialog Edit Karya -->
+  <dialog id="editDialog" class="adialog">
+    <form id="editWorkForm" class="ed-form">
+      <div class="ed-head">
+        <h3>Edit Karya</h3>
+        <button type="button" class="around sm" id="editClose" aria-label="Tutup"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="ed-prev">
+        <img id="e_imgprev" alt="">
+        <label class="fld"><span>Ganti gambar (opsional, maks 4 MB)</span><input type="file" name="imageFile" id="e_img" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+      </div>
+      <div class="row2">
+        <label class="fld" for="e_title"><span>Judul</span><input id="e_title" name="title" required maxlength="150"></label>
+        <label class="fld" for="e_cat"><span>Kategori</span><input id="e_cat" name="category" list="catList" maxlength="120"></label>
+      </div>
+      <label class="fld" for="e_desc"><span>Deskripsi</span><textarea id="e_desc" name="description" rows="3" maxlength="5000"></textarea></label>
+      <div class="row2">
+        <label class="fld" for="e_sort"><span>Urutan</span><input id="e_sort" name="sort" type="number" value="0"></label>
+        <div class="fld">
+          <span>Warna buku</span>
+          <div class="color-picks">
+            <label><input type="color" name="cover_color" id="e_cc" value="#e9e5db"><small>Cover</small></label>
+            <label><input type="color" name="spine_color" id="e_sc" value="#cfc9bb"><small>Spine</small></label>
+            <label><input type="color" name="paper_color" id="e_pc" value="#fbf8f1"><small>Kertas</small></label>
+          </div>
+        </div>
+      </div>
+      <div class="ed-foot">
+        <span class="upload-msg" id="editMsg" aria-live="polite"></span>
+        <button type="button" class="btn ghost" id="editCancel">Batal</button>
+        <button type="submit" class="btn primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog Konfirmasi Hapus -->
+  <dialog id="confirmDialog" class="adialog sm">
+    <p class="eyebrow">Konfirmasi</p>
+    <h3 id="confirmTitle">Hapus item ini?</h3>
+    <p class="cd-msg" id="confirmMsg">Tindakan ini tidak dapat dibatalkan.</p>
+    <div class="ed-foot">
+      <button type="button" class="btn ghost" id="confirmNo">Batal</button>
+      <button type="button" class="btn d" id="confirmYes">Ya, Hapus</button>
+    </div>
+  </dialog>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
