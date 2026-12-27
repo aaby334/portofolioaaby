@@ -19,10 +19,10 @@
     return m ? m[1].toLowerCase() : "";
   }
 
-  /* ---------- promo + countdown + harga ----------
+  /* ---------- promo + harga ----------
      price_list = harga NORMAL. Promo aktif selama now < promo_end:
-     harga tampil coret normal + promo, countdown jalan tiap detik.
-     Lewat promo_end: countdown hilang, harga otomatis kembali normal
+     harga tampil coret normal + promo.
+     Lewat promo_end: harga otomatis kembali normal
      (tanpa coret), teks WA ikut normal. Semua dari setting admin. */
   var promo = { text: "Promo Spesial 2027", end: "2027-01-31T23:59:59+07:00", design: 40, web: 30 };
   if (window.FOLIO && window.FOLIO.promo) {
@@ -100,34 +100,12 @@
     }
   }
   var wasActive = null;
-  function tickCountdown() {
-    var box = $("#promoCountdown"), time = $("#promoCountdownTime");
+  function refreshPromo() {
     var active = promoActive();
-    if (box) {
-      box.hidden = !active;
-      if (active) {
-        var title = box.querySelector(".pc-title"), sub = box.querySelector(".pc-sub");
-        if (title) title.textContent = promo.text;
-        var badge = box.querySelector(".pc-badge");
-        if (badge) badge.textContent = "\u2212" + promo.design + "%";
-        if (sub) sub.textContent = "Desain \u2212" + promo.design + "% \u00b7 Website \u2212" +
-          promo.web + "% \u00b7 s.d. " + endLabel();
-        var left = Math.max(0, Math.floor((promoEndMs() - Date.now()) / 1000));
-        var d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600),
-            m = Math.floor(left % 3600 / 60), sec = left % 60;
-        var vals = { d: d, h: h, m: m, s: sec };
-        box.querySelectorAll("[data-pc]").forEach(function (el) {
-          var v = vals[el.getAttribute("data-pc")];
-          el.textContent = (v < 10 ? "0" : "") + v;
-        });
-        if (time) time.setAttribute("aria-label",
-          d + " hari " + h + " jam " + m + " menit " + sec + " detik");
-      }
-    }
     if (wasActive !== active) { wasActive = active; applyPrices(); }
   }
-  tickCountdown();
-  setInterval(tickCountdown, 1000);
+  refreshPromo();
+  setInterval(refreshPromo, 30000);
 
   if (!A || !A.ready || !A.ready()) return;
   A.list("settings", ["limit(200)"]).then(function (rows) {
@@ -166,7 +144,7 @@
     if (window.FOLIO && has("whatsapp") && String(m.whatsapp || "").replace(/\D/g, ""))
       window.FOLIO.wa = String(m.whatsapp).replace(/\D/g, "");
     wasActive = null; /* paksa applyPrices dengan setting terbaru */
-    tickCountdown();
+    refreshPromo();
 
     /* teks estimasi di marquee berjalan */
     if (has("eta_text")) {
