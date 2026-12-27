@@ -1472,7 +1472,7 @@
     if (D.querySelector('.pj-load')) return;
     var ov = D.createElement('div');
     ov.className = 'pj-load'; ov.setAttribute('role', 'status');
-    ov.innerHTML = '<div class="spin"></div><div class="bar"><i></i></div>';
+    ov.innerHTML = '<div class="spin"></div>';
     body.appendChild(ov);
     requestAnimationFrame(function () { ov.classList.add('on'); });
     setTimeout(function () {
