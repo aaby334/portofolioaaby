@@ -68,6 +68,15 @@
    "image": "appwrite:6b30ad5e47facb1ee906",
    "sort": 1,
    "visible": 1
+  },
+  {
+   "id": 2,
+   "title": "Website Portofolio Aaby Graphic Design",
+   "url": "https://portofolioaaby.my.id",
+   "description": "Website portofolio pribadi Aaby Graphic Design: album karya, daftar harga, promo, dan order langsung lewat WhatsApp.",
+   "image": "appwrite:6b34e5e81faeb67a9ed8",
+   "sort": 2,
+   "visible": 1
   }
  ],
  "works": [
