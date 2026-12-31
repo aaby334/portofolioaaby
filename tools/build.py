@@ -716,7 +716,7 @@ for _k, _v in sorted(re.findall(r'"(uploads/[^"]+)":\s*"(https://[^"]+)"', _mm),
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "index.html").write_text(tpl, encoding="utf-8")
 (OUT / "robots.txt").write_text(
-    "User-agent: *\nAllow: /\nDisallow: /admin.html\n\n"
+    "User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /admin\n\n"
     "Sitemap: https://portofolioaaby.my.id/sitemap.xml\n", encoding="utf-8")
 (OUT / "sitemap.xml").write_text(
     '<?xml version="1.0" encoding="UTF-8"?>\n'

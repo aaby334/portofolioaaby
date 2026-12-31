@@ -67,9 +67,9 @@
       }
       var col, data, okMsg;
       if (action === "review") {
-        col = "reviews"; okMsg = "Terima kasih! Ulasan akan tampil setelah disetujui admin.";
+        col = "reviewsInbox"; okMsg = "Terima kasih! Ulasan akan tampil setelah disetujui admin.";
         data = { name: name, rating: Math.max(1, Math.min(5, parseInt(fd.get("rating"), 10) || 5)),
-                 message: message, approved: false };
+                 message: message };
       } else {
         col = "messages"; okMsg = "Pesan terkirim. Terima kasih!";
         data = { kind: "contact", name: name, email: email, message: message };

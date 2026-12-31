@@ -574,13 +574,16 @@
     return Promise.all([
       safe(A.list("works", q)), safe(A.list("projects", q)),
       safe(A.list("reviews", ["limit(200)"])), safe(A.list("messages", ["limit(200)"])),
+      safe(A.list("reviewsInbox", ["limit(200)"])),
       safe(A.list("settings", ["limit(200)"]))
     ]).then(function (r) {
-      var names = ["Karya", "Project", "Ulasan", "Pesan", "Pengaturan"];
+      var names = ["Karya", "Project", "Ulasan", "Pesan", "Ulasan masuk", "Pengaturan"];
       var failed = names.filter(function (n, i) { return r[i] === null; });
       state.seedMode = false;
       state.works = r[0] || []; state.projects = r[1] || []; state.reviews = r[2] || [];
-      state.messages = r[3] || []; state.settings = r[4] || [];
+      state.messages = r[3] || []; state.settings = r[5] || [];
+      (r[4] || []).forEach(function (x) { x._inbox = true; x.approved = false; });
+      state.reviews = (r[4] || []).concat(state.reviews);
       renderAll();
       if (failed.length) {
         alertBox("Sebagian data gagal dimuat (" + failed.join(", ") +
@@ -731,10 +734,16 @@
       del("projects", b.dataset.delProject, "project “" + (dp ? dp.title : "") + "”");
     } else if (b.dataset.toggleReview) {
       var r = find(state.reviews, b.dataset.toggleReview);
-      A.update("reviews", b.dataset.toggleReview, { approved: !r.approved })
+      (r && r._inbox
+        ? A.create("reviews", { name: r.name, rating: r.rating, message: r.message, approved: true })
+            .then(function () { return A.remove("reviewsInbox", b.dataset.toggleReview); })
+        : A.update("reviews", b.dataset.toggleReview, { approved: !r.approved }))
         .then(loadAppwrite).then(function () { toast(r.approved ? "Ulasan disembunyikan." : "Ulasan disetujui."); })
         .catch(function (e) { alertBox("Gagal: " + e.message); });
-    } else if (b.dataset.delReview) del("reviews", b.dataset.delReview, "ulasan");
+    } else if (b.dataset.delReview) {
+      var dr = find(state.reviews, b.dataset.delReview);
+      del(dr && dr._inbox ? "reviewsInbox" : "reviews", b.dataset.delReview, "ulasan");
+    }
     else if (b.dataset.delMessage) del("messages", b.dataset.delMessage, "pesan");
   });
 

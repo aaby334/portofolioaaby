@@ -11,6 +11,7 @@ window.APPWRITE_CONFIG = {
     works: "works",
     projects: "projects",
     reviews: "reviews",
+    reviewsInbox: "reviews_inbox",
     messages: "messages",
     settings: "settings"
   },
