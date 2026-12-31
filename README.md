@@ -1,5 +1,7 @@
 # Portofolio Aaby — versi Vercel + Appwrite
 
+Live: https://portofolioaaby.my.id
+
 Rombakan statis dari website PHP+MySQL di InfinityFree (portofolioaaby.my.id).
 Tampilan, CSS (`assets/folio.css`, `assets/admin.css`) dan JS publik (`assets/folio.js`)
 memakai file asli; halaman dirender dari data export SQL oleh `tools/build.py`.
