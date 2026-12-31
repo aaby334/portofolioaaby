@@ -58,6 +58,10 @@ settings_all = {r["k"]: (r["v"] or "") for r in tables.get("settings", [])}
 settings = {k: v for k, v in settings_all.items()
             if not k.startswith(PUBLIC_SETTING_PREFIXES_SKIP) and k != "google_client_id"}
 def S(k, d=""): return settings.get(k, d) or d
+def safe_url(u):
+    u = str(u or "").strip()
+    pr = urlparse(u)
+    return u if pr.scheme in ("http", "https") and pr.netloc else "#"
 
 works = sorted(tables.get("works", []), key=lambda w: (w["sort"], -w["id"]))
 projects = sorted([p for p in tables.get("projects", []) if p["visible"] == 1],
@@ -354,7 +358,8 @@ def render_projects():
         return '<p class="muted rv">Belum ada project. Tambahkan lewat panel admin.</p>'
     out = ['<div class="pj-grid">']
     for pj in projects:
-        pj_host = re.sub(r"^www\.", "", urlparse(pj["url"]).hostname or "")
+        pj_url = safe_url(pj["url"])
+        pj_host = re.sub(r"^www\.", "", urlparse(pj_url).hostname or "")
         pj_raw = str(pj["image"] or "")
         if pj_raw.startswith("appwrite:"):
             pj_src = ("https://tor.cloud.appwrite.io/v1/storage/buckets/6b30734d00257738934c"
@@ -366,10 +371,10 @@ def render_projects():
             shot = f'<img src="uploads/{e(basename(pj_raw))}" alt="{e(pj["title"])}" loading="lazy" decoding="async" draggable="false">'
         else:
             # cadangan: screenshot desktop utuh 1440x1080 (rasio sama dengan kartu)
-            shot = (f'<img src="https://image.thum.io/get/width/1440/crop/1080/noanimate/{e(pj["url"])}" '
+            shot = (f'<img src="https://image.thum.io/get/width/1440/crop/1080/noanimate/{e(pj_url)}" '
                     f'alt="Pratinjau {e(pj["title"])}" loading="lazy" decoding="async" draggable="false" class="pj-auto">')
         desc = f'<p>{e(pj["description"])}</p>' if (pj["description"] or "").strip() else ""
-        out.append(f'<a class="pj-card rv" href="{e(pj["url"])}" target="_blank" rel="noopener">'
+        out.append(f'<a class="pj-card rv" href="{e(pj_url)}" target="_blank" rel="noopener">'
                    f'<div class="pj-shot">{shot}</div>'
                    f'<div class="pj-info"><h3>{e(pj["title"])}</h3>'
                    f'<span class="pj-host">{e(pj_host)}</span>{desc}'

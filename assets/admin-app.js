@@ -19,6 +19,10 @@
   function icon(n) {
     return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + "</svg>";
   }
+  function safeUrl(u) {
+    try { var x = new URL(String(u || "").trim()); return (x.protocol === "http:" || x.protocol === "https:") ? x.href : ""; }
+    catch (e) { return ""; }
+  }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -315,7 +319,7 @@
             '<label class="chk"><input type="checkbox" name="visible"' + (p.visible ? " checked" : "") + "> Tampil di situs</label>" +
             '<div class="rc-acts pj-acts">' +
               '<button class="btn sm primary" type="submit">Simpan</button>' +
-              '<a class="btn sm ghost" href="' + esc(p.url) + '" target="_blank" rel="noopener">Buka tautan</a>' +
+              '<a class="btn sm ghost" href="' + esc(safeUrl(p.url) || "#") + '" target="_blank" rel="noopener">Buka tautan</a>' +
               '<button type="button" class="btn sm d" data-del-project="' + id + '">Hapus</button>' +
               '<span class="upload-msg" data-project-msg></span>' +
             "</div></form>") +
@@ -330,6 +334,8 @@
           sort: parseInt(fd.get("sort"), 10) || 0,
           visible: !!form.querySelector("[name=visible]").checked
         };
+        if (!safeUrl(data.url)) { toast("Tautan project harus http/https.", true); return; }
+        data.url = safeUrl(data.url);
         var msg = form.querySelector("[data-project-msg]"); msg.textContent = "Menyimpan…";
         maybeUpload(form.querySelector("[name=imageFile]")).then(function (img) {
           if (img) data.image = img;
@@ -641,6 +647,10 @@
       ev.preventDefault();
       if (state.seedMode) { toast("Mode pratinjau — sambungkan Appwrite dulu.", true); return; }
       var data = formData(form, fields);
+      if (col === "projects") {
+        if (!safeUrl(data.url)) { toast("Tautan project harus http/https.", true); return; }
+        data.url = safeUrl(data.url);
+      }
       var msg = $(msgId); msg.textContent = "Menyimpan…";
       maybeUpload(form.querySelector("[name=imageFile]")).then(function (img) {
         if (img) data.image = img;
