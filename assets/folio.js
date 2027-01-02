@@ -1852,7 +1852,8 @@
               '<p>Transfer persis <b>' + fmtRp(d.amount_total) + '</b></p></div>') +
           (coState.method === 0
             ? '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button>'
-            : '<div class="co-btn-row"><button type="button" class="co-place" id="coCopyAmt">Salin nominal</button>' +
+            : '<button type="button" class="co-place co-open-app" id="coOpenApp">Buka aplikasi ' + coEsc(m.name) + '</button>' +
+              '<div class="co-btn-row"><button type="button" class="co-place" id="coCopyAmt">Salin nominal</button>' +
               '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button></div>') + '</div>';
         $('#coPayClose').addEventListener('click', coClose);
         function tickCount() {
@@ -1869,6 +1870,15 @@
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(function () {});
           }
           $('#coCopyAmt').addEventListener('click', function () { salin(String(d.amount_total), this); });
+          var openBtn = $('#coOpenApp');
+          if (openBtn) openBtn.addEventListener('click', function () {
+            salin(String(d.amount_total), openBtn);
+            var nm = String(m.name || '').toLowerCase();
+            var scheme = nm.indexOf('dana') >= 0 ? 'dana://' : nm.indexOf('gopay') >= 0 || nm.indexOf('gojek') >= 0 ? 'gojek://' :
+              nm.indexOf('shopee') >= 0 ? 'shopeepay://' : nm.indexOf('seabank') >= 0 ? 'seabank://' : nm.indexOf('ovo') >= 0 ? 'ovo://' : '';
+            openBtn.textContent = 'Nominal tersalin, membuka aplikasi...';
+            if (scheme) setTimeout(function () { window.location.href = scheme; }, 350);
+          });
           $('#coCopyDest').addEventListener('click', function () { salin(String(m.value || ''), this); });
         }
         $('#coCancel').addEventListener('click', function () {

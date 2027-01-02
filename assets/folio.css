@@ -1016,3 +1016,5 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .co-dest small{color:var(--mute)}
 .co-copy-link{background:none;border:0;color:var(--accent);font-weight:700;font-size:13px;padding:2px;cursor:pointer}
 .co-dest p{margin-top:8px}
+
+.co-open-app{width:100%;margin-top:12px}

@@ -293,6 +293,28 @@
           else strike.style.display = "none";
         }
       });
+      /* harga folder otomatis ngikutin isi foldernya (min-maks sesudah diskon) */
+      var perFolder = {};
+      (rows || []).forEach(function (w) {
+        if (w.price == null || !w.category) return;
+        var fin = Math.round(w.price * (100 - (w.discount || 0)) / 100);
+        var f = perFolder[w.category] || (perFolder[w.category] = { nMin: 1e12, nMax: 0, fMin: 1e12, fMax: 0, disc: 0 });
+        f.nMin = Math.min(f.nMin, w.price); f.nMax = Math.max(f.nMax, w.price);
+        f.fMin = Math.min(f.fMin, fin); f.fMax = Math.max(f.fMax, fin);
+        if (w.discount) f.disc = w.discount;
+      });
+      $$(".gf-album").forEach(function (album) {
+        var f = perFolder[album.getAttribute("data-album")];
+        if (!f) return;
+        var pr = album.querySelector(".gf-price .pl-price");
+        if (pr) {
+          var range = function (a, b) { return a === b ? rp(a) : rp(a) + "\u2013" + rp(b).slice(2); };
+          pr.innerHTML = (f.disc ? "<s>" + range(f.nMin, f.nMax) + "</s>" : "") +
+            '<span class="pl-promo">' + (f.fMax === 0 ? "Gratis" : range(f.fMin, f.fMax)) + "</span>";
+        }
+        var nt = album.querySelector(".gf-price .pl-note");
+        if (nt && f.disc) nt.textContent = "Diskon " + f.disc + "%";
+      });
     }).catch(function () {});
   }
 })();
