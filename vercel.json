@@ -77,5 +77,43 @@
       "destination": "https://portofolioaaby.my.id/:path*",
       "permanent": true
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/donasi",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/keranjang",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/project",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/reviews",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/karya",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/karya/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/:menu",
+      "destination": "/admin.html"
+    }
   ]
 }

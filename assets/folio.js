@@ -242,8 +242,11 @@
 
   /* ---------- Modal Donasi / Traktir Kopi ---------- */
   var donateModal = $('#donateModal'), openDonateBtn = $('#openDonate'), dmClose = $('#dmClose');
+  function setPath(pth) { try { if (location.pathname !== pth) history.pushState(null, '', pth); } catch (e) {} }
+  window.__setPath = setPath;
   function openDonate() {
     if (!donateModal) return;
+    setPath('/donasi');
     donateModal.hidden = false;
     try {
       var sv = JSON.parse(localStorage.getItem('dmOrder') || 'null');
@@ -253,7 +256,7 @@
   }
   function closeDonate() {
     if (window.dmWaTimer) { clearInterval(window.dmWaTimer); window.dmWaTimer = null; }
-    if (donateModal && !donateModal.hidden) { donateModal.hidden = true; return true; }
+    if (donateModal && !donateModal.hidden) { donateModal.hidden = true; if (location.pathname === '/donasi') setPath('/'); return true; }
     return false;
   }
   if (openDonateBtn) openDonateBtn.addEventListener('click', openDonate);
@@ -1427,7 +1430,7 @@
     }
     function openById(id) {
       var it = byId[id]; if (!it) return;
-      if (current !== 'home') { pendingOpen = id; location.hash = '#/'; return; }
+      if (current !== 'home') { pendingOpen = id; history.pushState(null, '', '/'); route(); return; }
       toTop(function () { openFocus(it); });
     }
     var pendingOpen = null;
@@ -1636,7 +1639,7 @@
       if (s.moved >= 5 && s.target) {
         placePill(s.target);
         var href = s.target.getAttribute('href');
-        if (href && location.hash !== href) location.hash = href;
+        if (href && location.pathname !== href) { history.pushState(null, '', href); route(); }
       } else {
         placePill();
       }
@@ -1681,7 +1684,16 @@
     if (h === 'about') Lanyard.show();
   }
   function route() {
-    var raw = (location.hash.replace(/^#\/?/, '') || 'home');
+    var raw = location.pathname.replace(/^\//, '').replace(/\/$/, '');
+    if (!raw && location.hash) raw = location.hash.replace(/^#\/?/, '');
+    if (!raw) raw = 'home';
+    var openModal = null;
+    if (raw === 'donasi') { openModal = 'donasi'; raw = 'home'; }
+    if (raw === 'keranjang') { openModal = 'keranjang'; raw = 'home'; }
+    if (openModal) setTimeout(function () {
+      if (openModal === 'donasi') openDonate();
+      else if (window.openCart) window.openCart();
+    }, 60);
     var workMatch = raw.match(/^karya\/(\d+)$/);
     var scrollToWorks = (raw === 'work' || raw === 'hasil-desain');
     var h = (scrollToWorks || workMatch) ? 'home' : raw;
@@ -1691,7 +1703,7 @@
     }
     if (!$('[data-page="' + h + '"]')) h = 'home';
     closePops();
-    closeDonate();
+    if (openModal !== 'donasi') closeDonate();
     clearTimeout(routeT);
     if (curPage === null || curPage === h || reduce) {
       curPage = h;
@@ -1711,6 +1723,16 @@
     }
   }
   window.addEventListener('hashchange', route);
+  window.addEventListener('popstate', route);
+  D.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href^="/"]') : null;
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) return;
+    var href = a.getAttribute('href');
+    if (!/^\/(project|about|reviews|contact|karya|donasi|keranjang)?$/.test(href)) return;
+    e.preventDefault();
+    if (location.pathname !== href) history.pushState(null, '', href);
+    route();
+  });
   syncMusic();
   route();
 
@@ -1996,7 +2018,7 @@
     var n = $('#shelfN'); if (n) n.textContent = items.length;
   }
   var cartModal = null;
-  function cartClose() { if (cartModal) { cartModal.remove(); cartModal = null; } }
+  function cartClose() { if (cartModal) { cartModal.remove(); cartModal = null; if (location.pathname === '/keranjang') window.__setPath('/'); } }
   var cartSel = null;
   function cartRender() {
     var items = cartItems();
@@ -2057,6 +2079,7 @@
   }
   window.openCart = function () {
     cartClose();
+    window.__setPath('/keranjang');
     cartModal = D.createElement('div'); cartModal.className = 'co-modal';
     D.body.appendChild(cartModal);
     cartModal.addEventListener('click', function (e) { if (e.target === cartModal) cartClose(); });

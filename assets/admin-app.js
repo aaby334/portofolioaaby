@@ -95,7 +95,12 @@
     pill.style.setProperty("--px", on.offsetLeft + "px");
     pill.style.setProperty("--pw", on.offsetWidth + "px");
   }
+  var SEC_PATH = { works: "karya", projects: "project", reviews: "ulasan", messages: "orderan", settings: "pengaturan" };
   function switchSec(name) {
+    try {
+      var pth = "/admin/" + (SEC_PATH[name] || name);
+      if (location.pathname !== pth) history.pushState(null, "", pth);
+    } catch (e) {}
     $$(".adm-sec").forEach(function (s) { s.classList.toggle("on", s.id === "sec-" + name); });
     $$(".adm-tab").forEach(function (b) {
       var on = b.dataset.sec === name;
@@ -706,7 +711,9 @@
        langsung masuk tab Karya dari paling atas — bukan scroll ke bawah. */
     $("#loginStage").hidden = true; $("#panel").hidden = false;
     document.body.className = "is-admin has-js";
-    switchSec("works");
+    var _m = location.pathname.match(/^\/admin\/(karya|project|ulasan|orderan|pengaturan)/);
+    var _rev = { karya: "works", project: "projects", ulasan: "reviews", orderan: "messages", pengaturan: "settings" };
+    switchSec(_m ? _rev[_m[1]] : "works");
     window.scrollTo(0, 0);
     requestAnimationFrame(placePill);
     setTimeout(placePill, 350);
