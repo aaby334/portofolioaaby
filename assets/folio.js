@@ -1836,8 +1836,13 @@
         coModal.innerHTML = '<div class="co-card co-payview" role="dialog" aria-modal="true" aria-label="Pembayaran ' + coEsc(m.name) + '">' +
           '<div class="co-head"><span></span><h3>Pembayaran ' + coEsc(m.name) + '</h3>' +
           '<button type="button" class="co-back" id="coPayClose" aria-label="Tutup">&times;</button></div>' +
-          '<p class="co-countdown">Selesaikan dalam <b id="coCountdown">--:--</b></p>' +
-          '<p class="co-status">' + coEsc(coState.title) + ' x' + coState.qty + '</p>' +
+          '<div class="co-timer"><svg class="co-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Selesaikan dalam</span><b id="coCountdown">--:--</b></div>' +
+          '<p class="co-status"><span class="co-pending-dot"></span>Menunggu pembayaran</p>' +
+          '<div class="co-receipt">' +
+          '<div class="co-row"><span>Pesanan</span><b>' + coEsc(coState.title) + ' x' + coState.qty + '</b></div>' +
+          '<div class="co-row"><span>Metode</span><b>' + coEsc(m.name) + '</b></div>' +
+          '<div class="co-row"><span>Nominal</span><b>' + fmtRp(d.amount_total) + '</b></div>' +
+          '<div class="co-row"><span>Kode unik</span><b>' + d.unique_code + '</b></div></div>' +
           '<p class="co-desc">' + coEsc(desc) + '</p>' +
           (coState.method === 0
             ? '<div class="co-qr"><img src="' + coQrUrl(d.amount_total) + '" alt="QRIS">' +
@@ -1847,7 +1852,7 @@
               '<p>Transfer persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan.</p>' +
               '<button type="button" class="co-place" id="coCopyAmt">Salin nominal ' + fmtRp(d.amount_total) + '</button>' +
               '<button type="button" class="co-cancel" id="coCopyDest">Salin tujuan</button></div>') +
-          '<p class="co-status" id="coStatus">Menunggu pembayaran...</p>' +
+          '<p class="co-status" id="coStatus">Status berubah otomatis sesudah pembayaran masuk.</p>' +
           '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button></div>';
         $('#coPayClose').addEventListener('click', coClose);
         function tickCount() {
@@ -1879,12 +1884,17 @@
               /* tampilan sukses terpisah dari menu checkout */
               coModal.innerHTML = '<div class="co-card co-success" role="dialog" aria-modal="true" aria-label="Pembayaran Berhasil">' +
                 '<div class="co-done"><div class="rc-ico">&#10003;</div>' +
-                '<h4>Pembayaran Berhasil</h4><p>' + (d.amount_total === 0 ? 'Gratis, makasih!' : fmtRp(d.amount_total) + ' diterima, makasih!') + '</p>' +
-                '<p class="co-status">Order: ' + coEsc(coState.title) + ' x' + coState.qty + '</p>' +
+                '<h4>Pembayaran Berhasil</h4>' +
+                '<p class="co-big-amount">' + (d.amount_total === 0 ? 'Gratis' : fmtRp(d.amount_total)) + '</p>' +
+                '<div class="co-receipt">' +
+                '<div class="co-row"><span>Pesanan</span><b>' + coEsc(coState.title) + ' x' + coState.qty + '</b></div>' +
+                '<div class="co-row"><span>Metode</span><b>' + coEsc(m.name) + '</b></div>' +
+                '<div class="co-row"><span>Kode unik</span><b>' + d.unique_code + '</b></div>' +
+                '<div class="co-row"><span>Status</span><b class="co-ok-text">Lunas</b></div></div>' +
                 (st.delivery_link ? '<p>Link file pesananmu:</p><p class="co-link"><a href="' + coEsc(st.delivery_link) + '" target="_blank" rel="noopener">' + coEsc(st.delivery_link) + '</a></p>' : '') +
                 '<p class="co-status" id="coWaCount">Membuka WhatsApp dalam 15 detik...</p>' +
-                '<button type="button" class="co-place" id="coWaNow">Kirim bukti ke WhatsApp sekarang</button>' +
-                '<button type="button" class="co-cancel" id="coDoneClose">Tutup</button></div></div>';
+                '<div class="co-btn-row"><button type="button" class="co-place" id="coWaNow">Kirim bukti ke WhatsApp</button>' +
+                '<button type="button" class="co-cancel" id="coDoneClose">Tutup</button></div></div></div>';
               var sisa = 15;
               function buka() {
                 if (window.dmWaTimer) { clearInterval(window.dmWaTimer); window.dmWaTimer = null; }
