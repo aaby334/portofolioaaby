@@ -533,3 +533,32 @@ textarea{line-height:1.55}
   .rcard,.mcard{padding:16px}
   .adialog{padding:18px}
 }
+
+/* ===================== LAYOUT BARU PANEL ADMIN ===================== */
+@media (min-width:900px){
+  body{padding-left:248px}
+  .nav-dock{left:0;right:auto;top:0;bottom:0;transform:none!important;opacity:1!important;pointer-events:auto!important;
+    width:248px;padding:86px 16px 20px;background:color-mix(in srgb,var(--card) 72%,transparent);
+    border-right:1px solid var(--line);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%)}
+  .nav-dock::before{content:"MENU";display:block;margin:0 10px 10px;font:700 10.5px/1 Inter;letter-spacing:.16em;color:var(--mute)}
+  .nd-track{flex-direction:column;align-items:stretch;gap:4px;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none}
+  .nd-pill{display:none}
+  .nd-item{justify-content:flex-start;height:46px;padding:0 14px;border-radius:13px;font-size:14px;gap:11px;width:100%}
+  .nd-item svg{width:18px;height:18px}
+  .nd-item:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .nd-item.on{background:var(--ink);color:var(--paper)}
+  .nd-item .b{margin-left:auto}
+  .anav-wrap{padding:0 28px;margin-top:18px}
+  .anav{width:100%;border-radius:18px;padding:9px 12px 9px 16px}
+  .wrap{width:auto;margin:22px 28px 60px}
+  .hero-admin{border-radius:22px}
+  .dash{grid-template-columns:repeat(3,1fr)}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+  .sticky-save{bottom:22px}
+  .set-form{padding-bottom:20px}
+}
+@media (max-width:899px){
+  .anav-wrap{padding:12px 12px 0;margin:0;position:static}
+  .anav{border-radius:18px}
+  .wrap{margin:16px auto 124px}
+}
