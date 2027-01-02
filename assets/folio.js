@@ -1889,7 +1889,7 @@
               function buka() {
                 if (window.dmWaTimer) { clearInterval(window.dmWaTimer); window.dmWaTimer = null; }
                 coWa('Halo kak, pembayaran saya berhasil.\nOrder: "' + coState.title + '" (' + coState.cat + ') x' + coState.qty +
-                  '\nNominal: ' + fmtRp(d.amount_total) + ' (termasuk kode unik ' + d.unique_code + ')\nMetode: QRIS' +
+                  '\nNominal: ' + fmtRp(d.amount_total) + ' (termasuk kode unik ' + d.unique_code + ')\nMetode: ' + m.name +
                   '\nWA saya: ' + coState.wa + '\nEmail saya: ' + coState.email +
                   (st.delivery_link ? '\nLink file saya: ' + st.delivery_link : '') + '\nDetail order saya: ');
               }
