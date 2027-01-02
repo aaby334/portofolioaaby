@@ -966,3 +966,17 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .co-ok-text{color:var(--ok)}
 .co-btn-row{display:flex;gap:10px;margin-top:14px}
 .co-btn-row .co-place,.co-btn-row .co-cancel{flex:1;width:auto;margin-top:0;min-height:50px;padding:12px 10px;font-size:15px}
+
+.co-done .rc-ico svg,.dm-result .rc-ico svg{width:42%;height:42%}
+.co-done .rc-ico{box-shadow:0 10px 24px color-mix(in srgb,var(--ok) 40%,transparent),inset 0 0 0 4px color-mix(in srgb,#fff 35%,transparent)}
+.co-pay .co-head h3{font-size:22px}
+.co-timer{margin:8px auto 2px;padding:7px 16px}
+.co-timer b{font-size:17px}.co-clock{width:19px;height:19px}
+.co-pay .co-status{margin:6px 0 0;font-size:14px}
+.co-receipt{margin:10px 0;padding:2px 14px}
+.co-row{padding:7px 0;font-size:14px}
+.co-desc-sm{font-size:13px;margin:8px 0;line-height:1.45}
+.co-qr img{width:min(210px,58vw)}
+.co-qr p,.co-dest p{margin:8px 0;font-size:14px}
+.co-dest{padding:14px}
+.co-pay .co-cancel{margin-top:10px}

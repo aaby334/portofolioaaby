@@ -1843,7 +1843,7 @@
           '<div class="co-row"><span>Metode</span><b>' + coEsc(m.name) + '</b></div>' +
           '<div class="co-row"><span>Nominal</span><b>' + fmtRp(d.amount_total) + '</b></div>' +
           '<div class="co-row"><span>Kode unik</span><b>' + d.unique_code + '</b></div></div>' +
-          '<p class="co-desc">' + coEsc(desc) + '</p>' +
+          '<p class="co-desc co-desc-sm">' + coEsc(desc) + '</p>' +
           (coState.method === 0
             ? '<div class="co-qr"><img src="' + coQrUrl(d.amount_total) + '" alt="QRIS">' +
               '<p>Scan dan bayar persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan.</p></div>'
@@ -1852,7 +1852,6 @@
               '<p>Transfer persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan.</p>' +
               '<button type="button" class="co-place" id="coCopyAmt">Salin nominal ' + fmtRp(d.amount_total) + '</button>' +
               '<button type="button" class="co-cancel" id="coCopyDest">Salin tujuan</button></div>') +
-          '<p class="co-status" id="coStatus">Status berubah otomatis sesudah pembayaran masuk.</p>' +
           '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button></div>';
         $('#coPayClose').addEventListener('click', coClose);
         function tickCount() {
@@ -1883,7 +1882,7 @@
               if (window.coCountTimer) { clearInterval(window.coCountTimer); window.coCountTimer = null; }
               /* tampilan sukses terpisah dari menu checkout */
               coModal.innerHTML = '<div class="co-card co-success" role="dialog" aria-modal="true" aria-label="Pembayaran Berhasil">' +
-                '<div class="co-done"><div class="rc-ico">&#10003;</div>' +
+                '<div class="co-done"><div class="rc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg></div>' +
                 '<h4>Pembayaran Berhasil</h4>' +
                 '<p class="co-big-amount">' + (d.amount_total === 0 ? 'Gratis' : fmtRp(d.amount_total)) + '</p>' +
                 '<div class="co-receipt">' +
