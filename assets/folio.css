@@ -980,3 +980,7 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .co-qr p,.co-dest p{margin:8px 0;font-size:14px}
 .co-dest{padding:14px}
 .co-pay .co-cancel{margin-top:10px}
+.co-done .rc-ico{animation:rcPop .45s cubic-bezier(.2,1.6,.4,1) both}
+.co-done .rc-ico svg path{stroke-dasharray:24;stroke-dashoffset:24;animation:rcDraw .5s .25s ease-out forwards}
+@keyframes rcPop{from{transform:scale(.4);opacity:0}}
+@keyframes rcDraw{to{stroke-dashoffset:0}}
