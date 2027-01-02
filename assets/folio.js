@@ -1843,7 +1843,6 @@
           '<div class="co-row"><span>Metode</span><b>' + coEsc(m.name) + '</b></div>' +
           '<div class="co-row"><span>Nominal</span><b>' + fmtRp(d.amount_total) + '</b></div>' +
           '<div class="co-row"><span>Kode unik</span><b>' + d.unique_code + '</b></div></div>' +
-          '<p class="co-desc co-desc-sm">' + coEsc(desc) + '</p>' +
           (coState.method === 0
             ? '<div class="co-qr"><img src="' + coQrUrl(d.amount_total) + '" alt="QRIS">' +
               '<p>Scan dan bayar persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan.</p></div>'
