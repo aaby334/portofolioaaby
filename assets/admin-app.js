@@ -132,17 +132,21 @@
     if (!dock || !track || !pill) return;
     var navEls = $$(".nd-item", track);
     var slide = null;
-    function itemAt(clientX) {
+    function itemAt(clientX, clientY) {
+      var vertical = window.innerWidth >= 900;
       var best = navEls[0], bestD = Infinity;
       navEls.forEach(function (a) {
-        var r = a.getBoundingClientRect(), d = Math.abs(clientX - (r.left + r.width / 2));
+        var r = a.getBoundingClientRect();
+        var d = vertical && clientY !== undefined
+          ? Math.abs(clientY - (r.top + r.height / 2))
+          : Math.abs(clientX - (r.left + r.width / 2));
         if (d < bestD) { bestD = d; best = a; }
       });
       return best;
     }
     track.addEventListener("pointerdown", function (e) {
       if (e.button !== undefined && e.button !== 0) return;
-      slide = { id: e.pointerId, sx: e.clientX, moved: 0, cap: false, target: itemAt(e.clientX) };
+      slide = { id: e.pointerId, sx: e.clientX, moved: 0, cap: false, target: itemAt(e.clientX, e.clientY) };
     });
     track.addEventListener("pointermove", function (e) {
       if (!slide || e.pointerId !== slide.id) return;
@@ -151,7 +155,7 @@
       if (!slide.cap) { slide.cap = true; try { track.setPointerCapture(e.pointerId); } catch (er) {} }
       dock.classList.add("dragging");
       var tr = track.getBoundingClientRect();
-      var over = itemAt(e.clientX);
+      var over = itemAt(e.clientX, e.clientY);
       slide.target = over;
       navEls.forEach(function (a) { a.classList.toggle("hover-lens", a === over); });
       var pw = over ? over.offsetWidth : 64;
@@ -167,7 +171,7 @@
       /* Tap (moved kecil) maupun akhir drag sama-sama memilih tab terdekat
          dari titik lepas jari — klik tidak boleh tertelan pointer capture.
          pointercancel (gestur diambil alih browser) tidak memilih apa-apa. */
-      var target = commit ? (itemAt(e.clientX) || s.target) : null;
+      var target = commit ? (itemAt(e.clientX, e.clientY) || s.target) : null;
       if (target && target.dataset.sec) {
         suppressClickUntil = Date.now() + 450;
         switchSec(target.dataset.sec); window.scrollTo(0, 0);
