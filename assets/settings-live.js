@@ -275,7 +275,7 @@
     A.list("works", ["limit(200)"]).then(function (rows) {
       var byId = {}, byTitle = {};
       (rows || []).forEach(function (w) {
-        if (!w.price) return;
+        if (w.price == null) return;
         var info = { normal: w.price, discount: w.discount || 0,
           final: Math.round(w.price * (100 - (w.discount || 0)) / 100) };
         if (w.legacy_id != null) byId[String(w.legacy_id)] = info;
@@ -286,7 +286,7 @@
         if (!info) return;
         card.dataset.price = info.final;
         var promo = card.querySelector(".pl-promo");
-        if (promo) promo.textContent = rp(info.final);
+        if (promo) promo.textContent = info.final === 0 ? "Gratis" : rp(info.final);
         var strike = card.querySelector(".pl-price s");
         if (strike) {
           if (info.discount) { strike.textContent = rp(info.normal); strike.style.display = ""; }

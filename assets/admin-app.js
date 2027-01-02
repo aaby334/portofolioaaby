@@ -281,7 +281,7 @@
           (w.image ? '<img src="' + esc(imgSrc(w.image)) + '" alt="' + esc(w.title) + '" loading="lazy" decoding="async">' : "") +
           '<span class="wsort" title="Urutan">#' + esc(w.sort == null ? 0 : w.sort) + "</span></div>" +
         '<div class="winfo"><b>' + esc(w.title) + "</b><small>" + esc(cat) +
-          (w.price ? " · Rp" + Number(w.price).toLocaleString("id-ID") + (w.discount ? " diskon " + w.discount + "% jadi Rp" + Math.round(w.price * (100 - w.discount) / 100).toLocaleString("id-ID") : "") : " · harga belum diatur") + "</small></div>" +
+          (w.price === 0 ? " · Gratis" : w.price ? " · Rp" + Number(w.price).toLocaleString("id-ID") + (w.discount ? " diskon " + w.discount + "% jadi Rp" + Math.round(w.price * (100 - w.discount) / 100).toLocaleString("id-ID") : "") : " · harga belum diatur") + "</small></div>" +
         (state.seedMode ? "" :
           '<div class="wacts">' +
             '<button type="button" class="icon-b" data-sort-work="' + esc(docId(w)) + '" data-delta="-1" title="Geser lebih awal (urutan -1)" aria-label="Urutan minus">−</button>' +

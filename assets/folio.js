@@ -1763,7 +1763,7 @@
       '<h3>My Order</h3><span></span></div>' +
       '<div class="co-item"><img src="' + coEsc(coState.img) + '" alt="">' +
       '<div class="co-item-info"><b>' + coEsc(coState.title) + '</b><small>' + coEsc(coState.cat) + '</small>' +
-      '<strong>' + fmtRp(coState.unit) + '</strong></div>' +
+      '<strong>' + (coState.unit === 0 ? 'Gratis' : fmtRp(coState.unit)) + '</strong></div>' +
       '<div class="co-qty"><button type="button" id="coMinus" aria-label="Kurangi">&minus;</button>' +
       '<span>' + coState.qty + '</span><button type="button" id="coPlus" aria-label="Tambah">+</button></div></div>' +
       '<h4 class="co-sub">Data pembeli</h4>' +
@@ -1779,7 +1779,7 @@
           '<span class="co-radio"></span></button>';
       }).join('') + '</div>' +
       '<div id="coPayArea"></div>' +
-      '<div class="co-foot"><div><small>Total price</small><strong>' + fmtRp(coTotal()) + '</strong></div>' +
+      '<div class="co-foot"><div><small>Total price</small><strong>' + (coTotal() === 0 ? 'Gratis' : fmtRp(coTotal())) + '</strong></div>' +
       '<button type="button" class="co-place" id="coPlace">Place order</button></div></div>';
     $('#coClose').addEventListener('click', coClose);
     $('#coMinus').addEventListener('click', function () { if (coState.qty > 1) { coState.qty--; coRender(); } });
@@ -1832,7 +1832,7 @@
     }
     area.innerHTML = '<p class="co-status">Membuat tagihan QRIS...</p>';
     fetch('/api/qris', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amount: coTotal(), note: coState.title + ' x' + coState.qty, wa: coState.wa, email: coState.email, work: coState.workKey }) })
+      body: JSON.stringify({ amount: coTotal(), free: coTotal() === 0, note: coState.title + ' x' + coState.qty, wa: coState.wa, email: coState.email, work: coState.workKey }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d.id) throw new Error(d.error || 'gagal');
@@ -1852,7 +1852,7 @@
               /* tampilan sukses terpisah dari menu checkout */
               coModal.innerHTML = '<div class="co-card co-success" role="dialog" aria-modal="true" aria-label="Pembayaran Berhasil">' +
                 '<div class="co-done"><div class="rc-ico">&#10003;</div>' +
-                '<h4>Pembayaran Berhasil</h4><p>' + fmtRp(d.amount_total) + ' diterima, makasih!</p>' +
+                '<h4>Pembayaran Berhasil</h4><p>' + (d.amount_total === 0 ? 'Gratis, makasih!' : fmtRp(d.amount_total) + ' diterima, makasih!') + '</p>' +
                 '<p class="co-status">Order: ' + coEsc(coState.title) + ' x' + coState.qty + '</p>' +
                 (st.delivery_link ? '<p>Link file pesananmu:</p><p class="co-link"><a href="' + coEsc(st.delivery_link) + '" target="_blank" rel="noopener">' + coEsc(st.delivery_link) + '</a></p>' : '') +
                 '<p class="co-status" id="coWaCount">Membuka WhatsApp dalam 15 detik...</p>' +
@@ -1892,8 +1892,8 @@
       });
   }
   window.openCheckout = function (card) {
-    var unit = parseInt(card.dataset.price, 10) || 0;
-    if (!unit) {
+    var unit = card.dataset.price !== undefined ? (parseInt(card.dataset.price, 10) || 0) : 0;
+    if (card.dataset.price === undefined) {
       var promo = card.querySelector('.pl-promo');
       var mm = promo && promo.textContent.match(/Rp\s?([\d.]+)/);
       unit = mm ? parseInt(mm[1].replace(/\./g, ''), 10) : 0;

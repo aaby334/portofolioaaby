@@ -61,6 +61,36 @@ function rateLimited(ip) {
   return arr.length > 10;
 }
 
+
+async function sendEmail(row) {
+  if (!process.env.BREVO_API_KEY || !row.buyer_email) return;
+  try {
+    let link = null;
+    if (row.work_key) {
+      const q = [{ method: 'equal', attribute: 'work_key', values: [row.work_key] }, { method: 'limit', values: [1] }];
+      const found = await aw('GET', `${AW}/tablesdb/${DB}/tables/work_delivery/rows?` +
+        q.map((x) => 'queries[]=' + encodeURIComponent(JSON.stringify(x))).join('&'));
+      if (found.rows && found.rows[0]) link = found.rows[0].link;
+    }
+    const rp = row.amount_total === 0 ? 'Gratis' : 'Rp' + Number(row.amount_total).toLocaleString('id-ID');
+    await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'api-key': process.env.BREVO_API_KEY },
+      body: JSON.stringify({
+        sender: { name: 'Aaby Graphic Design', email: process.env.BREVO_SENDER || 'albimjesti.id@gmail.com' },
+        to: [{ email: row.buyer_email }],
+        subject: 'Pembayaran berhasil - ' + (row.note || 'pesanan kamu'),
+        htmlContent: '<div style="font-family:Arial,sans-serif;color:#141414">' +
+          '<h2>Pembayaran Berhasil</h2>' +
+          '<p>Makasih! Pembayaran ' + rp + ' untuk <b>' + String(row.note || 'pesanan kamu').replace(/</g, '') + '</b> sudah kami terima.</p>' +
+          (link ? '<p>File/link pesanan kamu:</p><p>' + link + '</p>'
+                : '<p>Detail ordernya lanjut di WhatsApp ya.</p>') +
+          '<p>- Aaby Graphic Design</p></div>',
+      }),
+    });
+  } catch (e) { /* email gagal tidak menggagalkan pembayaran */ }
+}
+
 async function createOrder(req, res) {
   const ip = String(req.headers['x-forwarded-for'] || 'x').split(',')[0].trim();
   if (rateLimited(ip)) return res.status(429).json({ error: 'terlalu sering, tunggu sebentar' });
@@ -84,8 +114,18 @@ async function createOrder(req, res) {
   const buyer_wa = String((req.body && req.body.wa) || '').replace(/[^\d+]/g, '').slice(0, 32);
   const buyer_email = String((req.body && req.body.email) || '').slice(0, 160);
   const work_key = String((req.body && req.body.work) || '').slice(0, 160);
-  const pending = await aw('GET', ROWS + pendingQuery());
   const now = Date.now();
+  if (amount === 0 && req.body && req.body.free && work_key) {
+    const id = 'ord' + crypto.randomBytes(10).toString('hex');
+    const expires = new Date(now + EXPIRE_MS).toISOString();
+    const row = { amount_base: 0, unique_code: 0, amount_total: 0, note,
+      status: 'paid', expires_at: expires, paid_at: new Date(now).toISOString(),
+      buyer_wa, buyer_email, work_key };
+    await aw('POST', ROWS, { rowId: id, data: row });
+    await sendEmail(row);
+    return res.status(200).json({ id, amount_base: 0, unique_code: 0, amount_total: 0, expires_at: expires, status: 'paid' });
+  }
+  const pending = await aw('GET', ROWS + pendingQuery());
   const used = new Set(
     (pending.rows || [])
       .filter((r) => Date.parse(r.expires_at) + GRACE_MS > now)
@@ -139,8 +179,18 @@ async function notify(req, res) {
     : String((req.body && (req.body.text || req.body.notification)) || '');
   const amounts = parseAmounts(text);
   if (!amounts.length) return res.status(200).json({ ok: true, matched: null });
-  const pending = await aw('GET', ROWS + pendingQuery());
   const now = Date.now();
+  if (amount === 0 && req.body && req.body.free && work_key) {
+    const id = 'ord' + crypto.randomBytes(10).toString('hex');
+    const expires = new Date(now + EXPIRE_MS).toISOString();
+    const row = { amount_base: 0, unique_code: 0, amount_total: 0, note,
+      status: 'paid', expires_at: expires, paid_at: new Date(now).toISOString(),
+      buyer_wa, buyer_email, work_key };
+    await aw('POST', ROWS, { rowId: id, data: row });
+    await sendEmail(row);
+    return res.status(200).json({ id, amount_base: 0, unique_code: 0, amount_total: 0, expires_at: expires, status: 'paid' });
+  }
+  const pending = await aw('GET', ROWS + pendingQuery());
   const row = (pending.rows || []).find(
     (r) => amounts.includes(r.amount_total) && Date.parse(r.expires_at) + GRACE_MS > now
   );
@@ -148,34 +198,7 @@ async function notify(req, res) {
   await aw('PATCH', ROWS + '/' + row.$id, {
     data: { status: 'paid', paid_at: new Date(now).toISOString(), notif_text: text.slice(0, 500) },
   });
-  // kirim link file ke email pembeli via Brevo (bila env terpasang)
-  if (process.env.BREVO_API_KEY && row.buyer_email) {
-    try {
-      let link = null;
-      if (row.work_key) {
-        const q = [{ method: 'equal', attribute: 'work_key', values: [row.work_key] }, { method: 'limit', values: [1] }];
-        const found = await aw('GET', `${AW}/tablesdb/${DB}/tables/work_delivery/rows?` +
-          q.map((x) => 'queries[]=' + encodeURIComponent(JSON.stringify(x))).join('&'));
-        if (found.rows && found.rows[0]) link = found.rows[0].link;
-      }
-      const rp = 'Rp' + Number(row.amount_total).toLocaleString('id-ID');
-      await fetch('https://api.brevo.com/v3/smtp/email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'api-key': process.env.BREVO_API_KEY },
-        body: JSON.stringify({
-          sender: { name: 'Aaby Graphic Design', email: process.env.BREVO_SENDER || 'albimjesti.id@gmail.com' },
-          to: [{ email: row.buyer_email }],
-          subject: 'Pembayaran berhasil - ' + (row.note || 'pesanan kamu'),
-          htmlContent: '<div style="font-family:Arial,sans-serif;color:#141414">' +
-            '<h2>Pembayaran Berhasil</h2>' +
-            '<p>Makasih! Pembayaran ' + rp + ' untuk <b>' + String(row.note || 'pesanan kamu').replace(/</g, '') + '</b> sudah kami terima.</p>' +
-            (link ? '<p>File/link pesanan kamu:</p><p><a href="' + link + '" style="background:#141414;color:#f4f1ea;padding:12px 22px;border-radius:99px;text-decoration:none;font-weight:bold">Buka / unduh file</a></p><p>' + link + '</p>'
-                  : '<p>Detail ordernya lanjut di WhatsApp ya.</p>') +
-            '<p>- Aaby Graphic Design</p></div>',
-        }),
-      });
-    } catch (e) { /* email gagal tidak menggagalkan pembayaran */ }
-  }
+  await sendEmail(row);
   return res.status(200).json({ ok: true, matched: row.$id });
 }
 
