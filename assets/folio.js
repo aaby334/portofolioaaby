@@ -1818,28 +1818,32 @@
     if (waDigits.length < 9) { area.innerHTML = '<p class="co-status">Isi nomor WhatsApp yang benar dulu ya.</p>'; $('#coWa').focus(); return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(coState.email || '').trim())) { area.innerHTML = '<p class="co-status">Isi email yang benar dulu ya.</p>'; $('#coEmail').focus(); return; }
     btn.disabled = true;
-    if (coState.method !== 0) {
-      area.innerHTML = '<div class="co-dest"><small>Tujuan pembayaran ' + coEsc(m.name) + '</small>' +
-        '<b>' + coEsc(m.value) + '</b>' + (m.note ? '<small>' + coEsc(m.note) + '</small>' : '') +
-        '<p>Transfer persis <b>' + fmtRp(coTotal()) + '</b>, lalu kirim buktinya ke WhatsApp.</p>' +
-        '<button type="button" class="co-place" id="coWaBtn">Kirim bukti ke WhatsApp</button></div>';
-      $('#coWaBtn').addEventListener('click', function () {
-        coWa('Halo kak, saya order "' + coState.title + '" (' + coState.cat + ') x' + coState.qty +
-          ', total ' + fmtRp(coTotal()) + ' via ' + m.name + '. Ini bukti pembayarannya:');
-      });
-      btn.disabled = false;
-      return;
-    }
-    area.innerHTML = '<p class="co-status">Membuat tagihan QRIS...</p>';
+    area.innerHTML = '<p class="co-status">Membuat tagihan ' + coEsc(m.name) + '...</p>';
     fetch('/api/qris', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ amount: coTotal(), free: coTotal() === 0, note: coState.title + ' x' + coState.qty, wa: coState.wa, email: coState.email, work: coState.workKey }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d.id) throw new Error(d.error || 'gagal');
-        area.innerHTML = '<div class="co-qr"><img src="' + coQrUrl(d.amount_total) + '" alt="QRIS">' +
-          '<p>Scan dan bayar persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan.</p>' +
-          '<p class="co-status" id="coStatus">Menunggu pembayaran...</p>' +
-          '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button></div>';
+        if (coState.method === 0) {
+          area.innerHTML = '<div class="co-qr"><img src="' + coQrUrl(d.amount_total) + '" alt="QRIS">' +
+            '<p>Scan dan bayar persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan.</p>' +
+            '<p class="co-status" id="coStatus">Menunggu pembayaran...</p>' +
+            '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button></div>';
+        } else {
+          area.innerHTML = '<div class="co-dest"><small>Tujuan pembayaran ' + coEsc(m.name) + '</small>' +
+            '<b>' + coEsc(m.value) + '</b>' + (m.note ? '<small>' + coEsc(m.note) + '</small>' : '') +
+            '<p>Transfer persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan, biar terkonfirmasi otomatis.</p>' +
+            '<button type="button" class="co-place" id="coCopyAmt">Salin nominal ' + fmtRp(d.amount_total) + '</button>' +
+            '<button type="button" class="co-cancel" id="coCopyDest">Salin tujuan</button>' +
+            '<p class="co-status" id="coStatus">Menunggu pembayaran...</p>' +
+            '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button></div>';
+          function salin(txt, el) {
+            function ok() { el.textContent = 'Tersalin'; }
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(function () {});
+          }
+          $('#coCopyAmt').addEventListener('click', function () { salin(String(d.amount_total), this); });
+          $('#coCopyDest').addEventListener('click', function () { salin(String(m.value || ''), this); });
+        }
         $('#coCancel').addEventListener('click', function () {
           fetch('/api/qris', { method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ cancel: d.id }) }).catch(function () {});
@@ -1887,7 +1891,7 @@
         coPoll = setInterval(cek, 3000);
       })
       .catch(function () {
-        area.innerHTML = '<p class="co-status">QRIS otomatis lagi gangguan, coba lagi atau pilih metode lain.</p>';
+        area.innerHTML = '<p class="co-status">Pembayaran otomatis lagi gangguan, coba lagi atau pilih metode lain.</p>';
         btn.disabled = false;
       });
   }
