@@ -1354,15 +1354,8 @@
     $('#fClose').addEventListener('click', function () { closeFocus(); });
     $('#fPrev').addEventListener('click', function () { step(-1); });
     $('#fNext').addEventListener('click', function () { step(1); });
-    $('#fpView').addEventListener('click', function () {
-      if (focusIdx < 0) return;
-      var b = items[focusIdx].b;
-      coverClosed = !coverClosed; focusT = T - 1;
-      openLightbox(b.img, b.title, b.desc, b.cat, b.year, b.id);
-    });
-    $('#fpContact').addEventListener('click', function () { closeFocus(true); location.hash = '#/contact'; });
     (function () {
-      var act = $('.fp-act', ui), contact = $('#fpContact');
+      var act = $('.fp-act', ui), contact = null;
       if (!act) return;
       var sb = D.createElement('button');
       sb.type = 'button'; sb.className = 'btn ghost'; sb.id = 'fpShare';
@@ -1391,19 +1384,13 @@
     var shelfN = $('#shelfN'), shelfBtn = $('#shelfBtn');
     function saveShelf() { store('folio_shelf', JSON.stringify(shelf)); if (shelfN) shelfN.textContent = shelf.length; }
     saveShelf();
-    function syncSave(b) {
-      var on = shelf.indexOf(b.id) >= 0;
-      fp.save.classList.toggle('saved', on);
-      fp.save.textContent = on ? 'Ada di keranjang ✓' : 'Masukkan keranjang';
-      fp.save.setAttribute('aria-pressed', on ? 'true' : 'false');
-    }
+    function syncSave(b) {}
     fp.save.addEventListener('click', function () {
       if (focusIdx < 0) return;
-      var it = items[focusIdx], b = it.b, ix = shelf.indexOf(b.id);
-      if (ix >= 0) { shelf.splice(ix, 1); saveShelf(); syncSave(b); toast('Dihapus dari keranjang'); return; }
-      shelf.push(b.id);
-      flyToShelf(it, function () { saveShelf(); if (shelfBtn) { shelfBtn.classList.remove('shake'); void shelfBtn.offsetWidth; shelfBtn.classList.add('shake'); } });
-      syncSave(b);
+      var b = items[focusIdx].b;
+      var card = D.querySelector('.gp-card[data-id="' + b.id + '"]');
+      if (card && window.openCheckout) window.openCheckout(card);
+      else orderWork({ title: b.title, cat: b.cat });
     });
     function flyToShelf(it, done) {
       var cv = $('.cv', it.el), to = shelfBtn;
