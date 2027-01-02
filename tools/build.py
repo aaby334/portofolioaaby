@@ -610,8 +610,8 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20270102h")
-tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20270102h")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20270102i")
+tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20270102i")
 FOLIO["wa"] = wa
 FOLIO["services"] = [list(r) for r in parse_services()]
 FOLIO["promo"] = PROMO
@@ -619,9 +619,9 @@ folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
 tpl = tpl.replace("<?= json_encode(ic('play'), JSON_HEX_TAG) ?>", json.dumps(ic("play")))
 tpl = tpl.replace("<?= json_encode(ic('pause'), JSON_HEX_TAG) ?>", json.dumps(ic("pause")))
-tpl = tpl.replace('<script src="assets/folio.js?v=20270102h"></script>',
+tpl = tpl.replace('<script src="assets/folio.js?v=20270102i"></script>',
                   '<script src="assets/config.js"></script>\n<script src="assets/appwrite.js"></script>\n'
-                  '<script src="assets/folio.js?v=20270102h"></script>')
+                  '<script src="assets/folio.js?v=20270102i"></script>')
 tpl = tpl.replace('href="admin/"', 'href="admin.html"')
 tpl = tpl.replace("<?php endif; ?>", "")
 
@@ -655,9 +655,9 @@ if banner:
 if qris:
     tpl = tpl.replace(f'<img src="uploads/{e(qris)}"',
                       f'<img data-setting="donate_qris" src="uploads/{e(qris)}"')
-tpl = tpl.replace('<script src="assets/folio.js?v=20270102h"></script>',
-                  '<script src="assets/folio.js?v=20270102h"></script>\n'
-                  '<script src="assets/settings-live.js?v=20270102h"></script>')
+tpl = tpl.replace('<script src="assets/folio.js?v=20270102i"></script>',
+                  '<script src="assets/folio.js?v=20270102i"></script>\n'
+                  '<script src="assets/settings-live.js?v=20270102i"></script>')
 # Tombol WA melayang dihapus atas permintaan pengguna; order via tombol
 # "Order Sekarang" di lightbox karya.
 leftovers = re.findall(r"<\?.{0,80}", tpl)
@@ -775,6 +775,10 @@ with open(OUT / "assets" / "folio.css", "a", encoding="utf-8") as _f:
 .gf-open-price .pl-price s{font-size:13px}
 .gf-open-price .pl-promo{font-size:20px}
 .gf-open-price .pl-note{display:block;margin-top:4px;max-width:560px}
+.gp-price{flex-direction:row;align-items:center;justify-content:space-between;width:100%;gap:10px}
+.gp-price .pl-note{display:none}
+.gp-order{flex:none;height:34px;padding:0 14px;border:0;border-radius:99px;background:#1ebe5d;color:#fff;font:700 12.5px/1 Inter,sans-serif;cursor:pointer;box-shadow:0 8px 18px -8px rgba(30,190,93,.8)}
+.gp-order:hover{background:#17a94f}
 @media(max-width:759px){.gf-stack{width:48%;bottom:42%}.pl-promo{font-size:14px}.gf-open-price .pl-promo{font-size:18px}}
 @media(min-width:1000px){.wrap{width:min(1240px,calc(100% - 2 * clamp(24px,4vw,64px)))}.gf-row{gap:28px;grid-auto-columns:calc((100% - 84px)/4)}.gf-title{font-size:16px}.gp-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:28px}}
 .lb-actions{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}

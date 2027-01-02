@@ -642,6 +642,17 @@
     });
 
     posterCards.forEach(function (card) {
+      var priceBox = card.querySelector('.gp-price');
+      if (priceBox && !priceBox.querySelector('.gp-order')) {
+        var ob = D.createElement('button');
+        ob.type = 'button'; ob.className = 'gp-order'; ob.textContent = 'Order Now';
+        ob.setAttribute('aria-label', 'Order ' + (card.dataset.title || 'karya ini') + ' via WhatsApp');
+        ob.addEventListener('click', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          orderWork({ title: card.dataset.title, cat: card.dataset.cat });
+        });
+        priceBox.appendChild(ob);
+      }
       function openLb() {
         var vis = visiblePosters();
         var list = vis.map(function (c) {
