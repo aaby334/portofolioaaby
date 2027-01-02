@@ -8,7 +8,7 @@ const AW = 'https://tor.cloud.appwrite.io/v1';
 const PROJECT = '6b30710500153c579f77';
 const DB = '6b30733b00301ea4a69d';
 const ROWS = `${AW}/tablesdb/${DB}/tables/qris_orders/rows`;
-const EXPIRE_MS = 15 * 60 * 1000;
+const EXPIRE_MS = 25 * 60 * 1000;
 const GRACE_MS = 5 * 60 * 1000; // notif telat sesudah expired masih diterima
 
 async function aw(method, path, body) {
@@ -64,9 +64,21 @@ function rateLimited(ip) {
 async function createOrder(req, res) {
   const ip = String(req.headers['x-forwarded-for'] || 'x').split(',')[0].trim();
   if (rateLimited(ip)) return res.status(429).json({ error: 'terlalu sering, tunggu sebentar' });
+  if (req.body && req.body.cancel) {
+    const cid = String(req.body.cancel);
+    if (!/^ord[0-9a-f]{20}$/.test(cid)) return res.status(400).json({ error: 'id salah' });
+    let cur;
+    try { cur = await aw('GET', ROWS + '/' + cid); }
+    catch (e) { return res.status(404).json({ error: 'tagihan tidak ditemukan' }); }
+    if (cur.status === 'pending') {
+      await aw('PATCH', ROWS + '/' + cid, { data: { status: 'cancelled' } });
+      cur.status = 'cancelled';
+    }
+    return res.status(200).json({ id: cid, status: cur.status });
+  }
   const amount = Math.floor(Number(req.body && req.body.amount));
-  if (!amount || amount < 1000 || amount > 10000000) {
-    return res.status(400).json({ error: 'nominal 1.000 sampai 10.000.000' });
+  if (!amount || amount < 5000 || amount > 10000000) {
+    return res.status(400).json({ error: 'nominal 5.000 sampai 10.000.000' });
   }
   const note = String((req.body && req.body.note) || '').slice(0, 120);
   const pending = await aw('GET', ROWS + pendingQuery());

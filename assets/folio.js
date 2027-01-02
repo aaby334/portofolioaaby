@@ -285,7 +285,7 @@
      jadi nominal terkunci pas di-scan. Cek manual tetap di DANA admin. */
   var QRIS_BASE = '00020101021126570011ID.DANA.WWW011893600915303621554902090362155490303UMI51440014ID.CO.QRIS.WWW0215ID10266205695520303UMI5204899953033605802ID5925Aaby Digital Payment, Ser6009Banyuasin61053096763046F96';
   var dmAmt = $('#dmAmt'), dmNote = $('#dmAmtNote'), dmImg = $('#dmQrisImg'), dmDl = $('#dmQrisDl'), dmStaticSrc = '';
-  var dmPayBtn = $('#dmPayBtn'), dmPayStatus = $('#dmPayStatus');
+  var dmPayBtn = $('#dmPayBtn'), dmPayStatus = $('#dmPayStatus'), dmCancelBtn = $('#dmCancelBtn');
   var dmCurAmt = 0, dmPoll = null, dmKeepOrder = false;
   function dmStopPoll() { if (dmPoll) { clearInterval(dmPoll); dmPoll = null; } }
   function qrisCrc16(str) {
@@ -315,6 +315,7 @@
     if (!dmKeepOrder) {
       dmStopPoll();
       try { localStorage.removeItem('dmOrder'); } catch (e) {}
+      if (dmCancelBtn) dmCancelBtn.hidden = true;
       if (dmPayStatus) { dmPayStatus.textContent = ''; dmPayStatus.className = 'dm-pay-status'; }
       if (dmPayBtn) { dmPayBtn.disabled = false; dmPayBtn.textContent = 'Bayar & cek otomatis'; }
     }
@@ -366,6 +367,7 @@
     dmPayBtn.textContent = 'Menunggu pembayaran...';
     dmPayStatus.className = 'dm-pay-status';
     dmPayStatus.textContent = 'Menunggu pembayaran, berlaku sampai ' + jam + '...';
+    if (dmCancelBtn) { dmCancelBtn.hidden = false; dmCancelBtn.dataset.oid = d.id; }
     function cek() {
       fetch('/api/qris?id=' + encodeURIComponent(d.id)).then(function (r) { return r.json(); })
       .then(function (st) {
@@ -374,12 +376,14 @@
           dmPayStatus.className = 'dm-pay-status paid';
           dmPayStatus.textContent = '\u2713 Pembayaran diterima ' + fmtRp(d.amount_total) + ', makasih! Kirim detail ordernya ke WhatsApp ya';
           dmPayBtn.textContent = 'Sudah lunas \u2713';
+          if (dmCancelBtn) dmCancelBtn.hidden = true;
           if (dmNote) dmNote.textContent = 'Pembayaran selesai, QR ini sudah tidak perlu di-scan lagi';
         } else if (st.status === 'expired') {
           dmStopPoll();
           dmPayStatus.textContent = 'Tagihannya kedaluwarsa, buat QR baru ya';
           dmPayBtn.disabled = false;
           dmPayBtn.textContent = 'Buat QR baru';
+          if (dmCancelBtn) dmCancelBtn.hidden = true;
         }
       }).catch(function () {});
     }
@@ -389,9 +393,26 @@
     var dmSaved = JSON.parse(localStorage.getItem('dmOrder') || 'null');
     if (dmSaved && dmSaved.id && Date.parse(dmSaved.expires_at) + 86400000 > Date.now()) dmShowOrder(dmSaved);
   } catch (e) {}
+  if (dmCancelBtn) dmCancelBtn.addEventListener('click', function () {
+    var oid = dmCancelBtn.dataset.oid;
+    dmCancelBtn.disabled = true;
+    fetch('/api/qris', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cancel: oid }) })
+    .then(function (r) { return r.json(); }).then(function (st) {
+      dmCancelBtn.disabled = false;
+      dmStopPoll();
+      if (st.status === 'paid') { dmPayStatus.className = 'dm-pay-status paid'; dmPayStatus.textContent = '\u2713 Pembayaran diterima, makasih!'; dmPayBtn.textContent = 'Sudah lunas \u2713'; dmCancelBtn.hidden = true; return; }
+      try { localStorage.removeItem('dmOrder'); } catch (e) {}
+      dmCancelBtn.hidden = true;
+      dmPayBtn.disabled = false;
+      dmPayBtn.textContent = 'Bayar & cek otomatis';
+      setQrisAmt(dmCurAmt);
+      dmPayStatus.className = 'dm-pay-status';
+      dmPayStatus.textContent = 'Transaksi dibatalkan';
+    }).catch(function () { dmCancelBtn.disabled = false; dmPayStatus.textContent = 'Gagal membatalkan, coba lagi ya'; });
+  });
   if (dmPayBtn) dmPayBtn.addEventListener('click', function () {
     if (!dmPayStatus) return;
-    if (dmCurAmt < 1000) { dmPayStatus.textContent = 'Isi nominal minimal Rp1.000 dulu ya'; return; }
+    if (dmCurAmt < 5000) { dmPayStatus.textContent = 'Isi nominal minimal Rp5.000 dulu ya'; return; }
     dmPayBtn.disabled = true;
     dmPayStatus.className = 'dm-pay-status';
     dmPayStatus.textContent = 'Membuat tagihan...';
