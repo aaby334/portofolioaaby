@@ -1085,3 +1085,4 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 @keyframes ccPop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
 .dm-cancelled{color:var(--accent);font-weight:700;animation:ccPop .45s cubic-bezier(.2,1.4,.4,1)}
 .dm-x{display:inline-grid;place-items:center;width:22px;height:22px;border:2px solid var(--accent);border-radius:50%;font-size:12px;vertical-align:-6px;margin-right:4px}
+.cc-ring,.cc-x{stroke:#ff2a2d!important}
