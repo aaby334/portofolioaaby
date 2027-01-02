@@ -1846,12 +1846,14 @@
           (coState.method === 0
             ? '<div class="co-qr"><img src="' + coQrUrl(d.amount_total) + '" alt="QRIS">' +
               '<p>Scan dan bayar persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan.</p></div>'
-            : '<div class="co-dest"><small>Tujuan pembayaran ' + coEsc(m.name) + '</small>' +
-              '<b>' + coEsc(m.value) + '</b>' + (m.note ? '<small>' + coEsc(m.note) + '</small>' : '') +
-              '<p>Transfer persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan.</p>' +
-              '<button type="button" class="co-place" id="coCopyAmt">Salin nominal ' + fmtRp(d.amount_total) + '</button>' +
-              '<button type="button" class="co-cancel" id="coCopyDest">Salin tujuan</button></div>') +
-          '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button></div>';
+            : '<div class="co-dest"><small>' + coEsc(m.name) + (m.note ? ' · ' + coEsc(m.note) : '') + '</small>' +
+              '<b>' + coEsc(m.value) + '</b>' +
+              '<button type="button" class="co-copy-link" id="coCopyDest">Salin tujuan</button>' +
+              '<p>Transfer persis <b>' + fmtRp(d.amount_total) + '</b></p></div>') +
+          (coState.method === 0
+            ? '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button>'
+            : '<div class="co-btn-row"><button type="button" class="co-place" id="coCopyAmt">Salin nominal</button>' +
+              '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button></div>') + '</div>';
         $('#coPayClose').addEventListener('click', coClose);
         function tickCount() {
           var el = $('#coCountdown'); if (!el) return;

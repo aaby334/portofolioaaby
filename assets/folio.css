@@ -1011,3 +1011,8 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .co-dest p{font-size:12px}
 .co-pay .co-cancel{padding:11px;margin-top:8px}
 }
+
+.co-dest{display:flex;flex-direction:column;align-items:center;gap:2px}
+.co-dest small{color:var(--mute)}
+.co-copy-link{background:none;border:0;color:var(--accent);font-weight:700;font-size:13px;padding:2px;cursor:pointer}
+.co-dest p{margin-top:8px}
