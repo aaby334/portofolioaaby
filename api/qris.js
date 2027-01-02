@@ -179,18 +179,8 @@ async function notify(req, res) {
     : String((req.body && (req.body.text || req.body.notification)) || '');
   const amounts = parseAmounts(text);
   if (!amounts.length) return res.status(200).json({ ok: true, matched: null });
-  const now = Date.now();
-  if (amount === 0 && req.body && req.body.free && work_key) {
-    const id = 'ord' + crypto.randomBytes(10).toString('hex');
-    const expires = new Date(now + EXPIRE_MS).toISOString();
-    const row = { amount_base: 0, unique_code: 0, amount_total: 0, note,
-      status: 'paid', expires_at: expires, paid_at: new Date(now).toISOString(),
-      buyer_wa, buyer_email, work_key };
-    await aw('POST', ROWS, { rowId: id, data: row });
-    await sendEmail(row);
-    return res.status(200).json({ id, amount_base: 0, unique_code: 0, amount_total: 0, expires_at: expires, status: 'paid' });
-  }
   const pending = await aw('GET', ROWS + pendingQuery());
+  const now = Date.now();
   const row = (pending.rows || []).find(
     (r) => amounts.includes(r.amount_total) && Date.parse(r.expires_at) + GRACE_MS > now
   );
