@@ -270,12 +270,31 @@
     curQ = this.value.trim().toLowerCase(); filterWorks();
   });
 
+  var adminFolder = null;
   function renderWorks() {
     if (!state.works.length) {
       $("#worksGrid").innerHTML = '<div class="card empty-state"><p>Belum ada karya di rak. Unggah karya pertamamu lewat form di atas.</p></div>';
       return;
     }
-    var sorted = state.works.slice().sort(function (a, b) {
+    if (!adminFolder && !curQ) {
+      var cats = {};
+      state.works.forEach(function (w) {
+        var c = (w.category || "").trim() || "Lainnya";
+        (cats[c] = cats[c] || []).push(w);
+      });
+      $("#worksGrid").innerHTML = Object.keys(cats).sort().map(function (c) {
+        var list = cats[c], first = list[0];
+        var prices = list.filter(function (w) { return w.price != null; }).map(function (w) { return Math.round(w.price * (100 - (w.discount || 0)) / 100); });
+        var range = prices.length ? "Rp" + Math.min.apply(null, prices).toLocaleString("id-ID") + (Math.max.apply(null, prices) !== Math.min.apply(null, prices) ? "\u2013" + Math.max.apply(null, prices).toLocaleString("id-ID") : "") : "harga belum diatur";
+        return '<article class="admin-folder" data-open-folder="' + esc(c) + '" tabindex="0" role="button" aria-label="Buka folder ' + esc(c) + '">' +
+          '<div class="af-visual">' + (first.image ? '<img src="' + esc(imgSrc(first.image)) + '" alt="">' : "") + '</div>' +
+          '<b>' + esc(c) + '</b><small>' + list.length + ' karya \u00b7 ' + range + '</small></article>';
+      }).join("");
+      return;
+    }
+    var sorted = state.works.filter(function (w) {
+      return !adminFolder || ((w.category || "").trim() || "Lainnya") === adminFolder;
+    }).slice().sort(function (a, b) {
       var ca = (a.category || "").trim() || "Lainnya", cb = (b.category || "").trim() || "Lainnya";
       return ca < cb ? -1 : ca > cb ? 1 : (a.sort || 0) - (b.sort || 0);
     });
@@ -287,7 +306,7 @@
       if (cat !== lastCat) {
         lastCat = cat;
         var inCat = state.works.filter(function (x) { return ((x.category || "").trim() || "Lainnya") === cat; });
-        head = '<div class="folder-head" data-cat="' + esc(cat) + '"><b>Folder: ' + esc(cat) + ' <small>(' + inCat.length + ' karya)</small></b>' +
+        head = '<div class="folder-head" data-cat="' + esc(cat) + '"><button type="button" class="btn sm ghost" data-close-folder="1">\u2190 Semua folder</button><b>' + esc(cat) + ' <small>(' + inCat.length + ' karya)</small></b>' +
           '<label>Harga folder (Rp)<input type="number" min="0" step="1000" class="fp-price" value="' + (w.price == null ? "" : w.price) + '"></label>' +
           '<label>Diskon %<input type="number" min="0" max="99" class="fp-disc" value="' + (w.discount || 0) + '"></label>' +
           '<button type="button" class="btn sm" data-folder-price="' + esc(cat) + '">Terapkan ke semua karya folder ini</button></div>';
@@ -775,7 +794,11 @@
   });
 
   document.addEventListener("click", function (ev) {
-    var b = ev.target.closest("button"); if (!b || state.seedMode) return;
+    var of = ev.target.closest("[data-open-folder]");
+    if (of) { adminFolder = of.dataset.openFolder; renderWorks(); return; }
+    var b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.closeFolder) { adminFolder = null; renderWorks(); return; }
+    if (state.seedMode) return;
     function find(list, id) { return list.filter(function (x) { return docId(x) === id; })[0]; }
     function del(col, id, label) {
       askConfirm("Hapus " + label + " ini? Tindakan ini tidak dapat dibatalkan.").then(function (ok) {

@@ -444,3 +444,10 @@ a.dstat:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--ac
 .folder-head label{display:flex;flex-direction:column;gap:4px;font-size:12px}
 .folder-head input{width:130px;padding:8px 10px;border:1px solid var(--line,#ccc);border-radius:10px}
 .folder-head .fp-disc{width:80px}
+
+.admin-folder{cursor:pointer;text-align:left}
+.af-visual{position:relative;height:120px;border-radius:14px;background:linear-gradient(180deg,#7aa7e8,#4a7fd4);margin-bottom:10px;overflow:hidden}
+.af-visual::before{content:"";position:absolute;top:0;left:14px;width:44%;height:18px;border-radius:0 0 10px 10px;background:#9dbfec}
+.af-visual img{position:absolute;right:14px;bottom:0;width:64px;height:88px;object-fit:cover;border-radius:6px 6px 0 0;transform:rotate(4deg);box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.admin-folder b{display:block;font-size:16px}
+.admin-folder small{color:var(--mute,#777)}
