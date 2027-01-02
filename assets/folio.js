@@ -285,6 +285,9 @@
      jadi nominal terkunci pas di-scan. Cek manual tetap di DANA admin. */
   var QRIS_BASE = '00020101021126570011ID.DANA.WWW011893600915303621554902090362155490303UMI51440014ID.CO.QRIS.WWW0215ID10266205695520303UMI5204899953033605802ID5925Aaby Digital Payment, Ser6009Banyuasin61053096763046F96';
   var dmAmt = $('#dmAmt'), dmNote = $('#dmAmtNote'), dmImg = $('#dmQrisImg'), dmDl = $('#dmQrisDl'), dmStaticSrc = '';
+  var dmPayBtn = $('#dmPayBtn'), dmPayStatus = $('#dmPayStatus');
+  var dmCurAmt = 0, dmPoll = null, dmKeepOrder = false;
+  function dmStopPoll() { if (dmPoll) { clearInterval(dmPoll); dmPoll = null; } }
   function qrisCrc16(str) {
     var crc = 0xFFFF;
     for (var i = 0; i < str.length; i++) {
@@ -308,6 +311,12 @@
   }
   function fmtRp(n) { return 'Rp' + n.toLocaleString('id-ID'); }
   function setQrisAmt(n) {
+    dmCurAmt = n;
+    if (!dmKeepOrder) {
+      dmStopPoll();
+      if (dmPayStatus) { dmPayStatus.textContent = ''; dmPayStatus.className = 'dm-pay-status'; }
+      if (dmPayBtn) { dmPayBtn.disabled = false; dmPayBtn.textContent = 'Bayar & cek otomatis'; }
+    }
     $$('.dm-chip').forEach(function (c) { c.classList.toggle('on', parseInt(c.dataset.amt, 10) === n); });
     if (!dmImg || !dmNote) return;
     if (!dmStaticSrc) dmStaticSrc = dmImg.src;
@@ -344,6 +353,48 @@
     if (n > 10000000) n = 10000000;
     dmAmt.value = n ? n.toLocaleString('id-ID') : '';
     setQrisAmt(n);
+  });
+  /* Checkout otomatis: server bikin tagihan nominal unik, halaman ini
+     menanyakan statusnya sampai lunas/kedaluwarsa. */
+  if (dmPayBtn) dmPayBtn.addEventListener('click', function () {
+    if (!dmPayStatus) return;
+    if (dmCurAmt < 1000) { dmPayStatus.textContent = 'Isi nominal minimal Rp1.000 dulu ya'; return; }
+    dmPayBtn.disabled = true;
+    dmPayStatus.className = 'dm-pay-status';
+    dmPayStatus.textContent = 'Membuat tagihan...';
+    fetch('/api/qris', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount: dmCurAmt })
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+    .then(function (x) {
+      if (!x.ok) throw new Error(x.d.error || 'gagal');
+      var d = x.d;
+      dmKeepOrder = true; setQrisAmt(d.amount_total); dmKeepOrder = false; dmCurAmt = d.amount_base;
+      var jam = new Date(d.expires_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      if (dmNote) dmNote.textContent = 'Bayar tepat ' + fmtRp(d.amount_total) + ' (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan';
+      dmPayStatus.textContent = 'Menunggu pembayaran, berlaku sampai ' + jam + '...';
+      dmPayBtn.textContent = 'Menunggu pembayaran...';
+      dmStopPoll();
+      dmPoll = setInterval(function () {
+        fetch('/api/qris?id=' + encodeURIComponent(d.id)).then(function (r) { return r.json(); })
+        .then(function (s) {
+          if (s.status === 'paid') {
+            dmStopPoll();
+            dmPayStatus.className = 'dm-pay-status paid';
+            dmPayStatus.textContent = 'Pembayaran diterima, makasih! Kirim detail ordernya ke WhatsApp ya';
+            dmPayBtn.textContent = 'Sudah lunas';
+          } else if (s.status === 'expired') {
+            dmStopPoll();
+            dmPayStatus.textContent = 'Tagihannya kedaluwarsa, buat QR baru ya';
+            dmPayBtn.disabled = false;
+            dmPayBtn.textContent = 'Buat QR baru';
+          }
+        }).catch(function () {});
+      }, 3000);
+    }).catch(function () {
+      dmPayBtn.disabled = false;
+      dmPayStatus.textContent = 'Cek otomatis belum aktif, bayar nominal di QR lalu kirim buktinya ke WhatsApp ya';
+    });
   });
   $$('.js-copy').forEach(function (btn) {
     btn.addEventListener('click', function () {
