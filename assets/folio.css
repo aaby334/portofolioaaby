@@ -1077,3 +1077,9 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .cart-check{display:grid;place-items:center;flex:none;cursor:pointer}
 .co-item.cart-off{opacity:.45}
 .co-place:disabled{opacity:.4;pointer-events:none}
+.co-cancel-anim{width:84px;height:84px;margin:6px auto 14px;animation:ccPop .5s cubic-bezier(.2,1.4,.4,1)}
+.co-cancel-anim svg{width:100%;height:100%}
+.cc-ring{stroke:var(--accent);stroke-width:3;stroke-dasharray:151;stroke-dashoffset:151;animation:ccDraw .6s ease forwards}
+.cc-x{stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-dasharray:52;stroke-dashoffset:52;animation:ccDraw .45s .35s ease forwards}
+@keyframes ccDraw{to{stroke-dashoffset:0}}
+@keyframes ccPop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
