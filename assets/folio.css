@@ -1065,3 +1065,5 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .co-cart{background:var(--ink);color:#fff;border-color:var(--ink)}
 .co-cart:hover{color:#fff;border-color:var(--ink)}
 .co-cart svg{width:23px;height:23px}
+.co-foot{gap:10px}
+.co-foot>div:first-child{margin-right:auto}
