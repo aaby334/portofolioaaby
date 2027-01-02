@@ -479,8 +479,16 @@ def render_donate():
         ext = qris.rsplit(".", 1)[-1]
         dl = re.sub(r"[^a-zA-Z0-9_-]", "", site) or "donasi"
         out.append(f'<div class="dm-qris"><span class="dm-qris-lbl">Scan QRIS</span>'
-                   f'<img src="uploads/{e(qris)}" alt="QRIS {e(site)}">'
-                   f'<a class="pill sm" href="uploads/{e(qris)}" download="QRIS-{e(dl)}.{e(ext)}">Unduh QRIS</a></div>')
+                   f'<img id="dmQrisImg" src="uploads/{e(qris)}" alt="QRIS {e(site)}">'
+                   '<div class="dm-amt-chips" role="group" aria-label="Pilihan nominal">'
+                   '<button type="button" class="dm-chip" data-amt="5000">Rp5.000</button>'
+                   '<button type="button" class="dm-chip" data-amt="10000">Rp10.000</button>'
+                   '<button type="button" class="dm-chip" data-amt="20000">Rp20.000</button>'
+                   '<button type="button" class="dm-chip" data-amt="50000">Rp50.000</button></div>'
+                   '<label class="dm-amt"><span>Rp</span>'
+                   '<input id="dmAmt" type="text" inputmode="numeric" autocomplete="off" placeholder="Ketik nominal sendiri"></label>'
+                   '<p class="dm-amt-note" id="dmAmtNote">Nominal bebas, ketik di aplikasi pembayar</p>'
+                   f'<a class="pill sm" id="dmQrisDl" href="uploads/{e(qris)}" download="QRIS-{e(dl)}.{e(ext)}">Unduh QRIS</a></div>')
     if donate_methods:
         out.append('<div class="dm-list">')
         for dm in donate_methods:
