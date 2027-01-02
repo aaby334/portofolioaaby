@@ -948,3 +948,6 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .co-desc{text-align:center;color:var(--mute);line-height:1.55;margin:10px 4px 0}
 .co-payview .co-cancel{width:100%;margin-top:14px}
 @media(min-width:760px){.co-card.co-payview,.co-card.co-success{width:min(560px,94vw)}}
+.co-dest .co-place{width:100%;margin-top:12px}
+.co-dest .co-cancel{width:100%}
+.co-done .co-place,.co-done .co-cancel{display:block;width:100%;margin-top:12px}
