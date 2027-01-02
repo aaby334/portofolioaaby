@@ -461,7 +461,7 @@
       dmPayBtn.textContent = 'Bayar & cek otomatis';
       setQrisAmt(dmCurAmt);
       dmPayStatus.className = 'dm-pay-status';
-      dmPayStatus.textContent = 'Transaksi dibatalkan';
+      dmPayStatus.className = 'dm-pay-status dm-cancelled'; dmPayStatus.innerHTML = '<span class="dm-x" aria-hidden="true">\u2715</span> Pembayaran dibatalkan';
     }).catch(function () { dmCancelBtn.disabled = false; dmPayStatus.textContent = 'Gagal membatalkan, coba lagi ya'; });
   });
   if (dmPayBtn) dmPayBtn.addEventListener('click', function () {

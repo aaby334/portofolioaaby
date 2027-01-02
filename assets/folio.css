@@ -1083,3 +1083,5 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .cc-x{stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-dasharray:52;stroke-dashoffset:52;animation:ccDraw .45s .35s ease forwards}
 @keyframes ccDraw{to{stroke-dashoffset:0}}
 @keyframes ccPop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.dm-cancelled{color:var(--accent);font-weight:700;animation:ccPop .45s cubic-bezier(.2,1.4,.4,1)}
+.dm-x{display:inline-grid;place-items:center;width:22px;height:22px;border:2px solid var(--accent);border-radius:50%;font-size:12px;vertical-align:-6px;margin-right:4px}
