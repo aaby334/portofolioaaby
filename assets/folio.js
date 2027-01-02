@@ -1897,7 +1897,7 @@
                 '<div class="co-row"><span>Kode unik</span><b>' + d.unique_code + '</b></div>' +
                 '<div class="co-row"><span>Status</span><b class="co-ok-text">Lunas</b></div></div>' +
                 (st.delivery_link ? '<p>Link file pesananmu:</p><p class="co-link"><a href="' + coEsc(st.delivery_link) + '" target="_blank" rel="noopener">' + coEsc(st.delivery_link) + '</a></p>' : '') +
-                '<p class="co-status" id="coWaCount">Membuka WhatsApp dalam 15 detik...</p>' +
+                (d.amount_total === 0 ? '' : '<p class="co-status" id="coWaCount">Membuka WhatsApp dalam 15 detik...</p>') +
                 '<div class="co-btn-row"><button type="button" class="co-place" id="coWaNow">Kirim bukti ke WhatsApp</button>' +
                 '<button type="button" class="co-cancel" id="coDoneClose">Tutup</button></div></div></div>';
               var sisa = 15;
@@ -1911,7 +1911,7 @@
               $('#coWaNow').addEventListener('click', buka);
               $('#coDoneClose').addEventListener('click', coClose);
               if (window.dmWaTimer) clearInterval(window.dmWaTimer);
-              window.dmWaTimer = setInterval(function () {
+              if (d.amount_total !== 0) window.dmWaTimer = setInterval(function () {
                 sisa--;
                 var el = $('#coWaCount');
                 if (el) el.textContent = 'Membuka WhatsApp dalam ' + sisa + ' detik...';
