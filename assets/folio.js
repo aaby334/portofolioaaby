@@ -202,6 +202,7 @@
       ' Mohon info Basic/Standard/Premium.';
     window.open('https://wa.me/' + wa + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
   }
+  function renderLightboxItem(item) {
     if (!lb || !item) return;
     var im = $('.lb-photo img', lb) || $('img', lb);
     var ti = $('.lb-title', lb), me = $('.lb-meta', lb), dp = $('.lb-cap p', lb) || $('p', lb);
