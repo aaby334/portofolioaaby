@@ -434,7 +434,9 @@
     ["Donasi / Traktir Kopi", [
       ["donate_qris", "Gambar QRIS (JPG/PNG/WEBP, maks 4 MB)", "upload"],
       ["donate_title", "Judul tombol donasi (mis. Traktir kopi)"],
-      ["donate_subtitle", "Keterangan singkat tombol donasi"]], "donateSection"]
+      ["donate_subtitle", "Keterangan singkat tombol donasi"],
+      ["dana_number", "Nomor DANA (tampil di modal QRIS)"],
+      ["dana_name", "Nama pemilik DANA"]], "donateSection"]
   ];
   /* grup upload pengaturan seperti panel lama PHP: file naik ke bucket
      Appwrite, settings menyimpan "appwrite:<fileId>" (banner + ekstensi

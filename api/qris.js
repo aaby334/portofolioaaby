@@ -77,8 +77,8 @@ async function createOrder(req, res) {
     return res.status(200).json({ id: cid, status: cur.status });
   }
   const amount = Math.floor(Number(req.body && req.body.amount));
-  if (!amount || amount < 5000 || amount > 10000000) {
-    return res.status(400).json({ error: 'nominal 5.000 sampai 10.000.000' });
+  if (isNaN(amount) || amount < 0 || amount > 10000000) {
+    return res.status(400).json({ error: 'nominal 0 sampai 10.000.000' });
   }
   const note = String((req.body && req.body.note) || '').slice(0, 120);
   const pending = await aw('GET', ROWS + pendingQuery());

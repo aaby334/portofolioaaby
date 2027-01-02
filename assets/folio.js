@@ -412,7 +412,6 @@
   });
   if (dmPayBtn) dmPayBtn.addEventListener('click', function () {
     if (!dmPayStatus) return;
-    if (dmCurAmt < 5000) { dmPayStatus.textContent = 'Isi nominal minimal Rp5.000 dulu ya'; return; }
     dmPayBtn.disabled = true;
     dmPayStatus.className = 'dm-pay-status';
     dmPayStatus.textContent = 'Membuat tagihan...';

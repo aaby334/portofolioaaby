@@ -208,6 +208,16 @@
       } else if (qbox && !m.donate_qris) qbox.style.display = "none";
     }
 
+    /* nomor + nama DANA di modal QRIS */
+    if (has("dana_number") || has("dana_name")) {
+      var dmItem = $(".dm-list .dm-item");
+      if (dmItem) {
+        var dmSpan = dmItem.querySelector(".dm-info span"), dmSmall = dmItem.querySelector(".dm-info small"), dmCopy = dmItem.querySelector(".js-copy");
+        if (has("dana_number") && m.dana_number) { if (dmSpan) dmSpan.textContent = m.dana_number; if (dmCopy) dmCopy.dataset.copy = m.dana_number; }
+        if (has("dana_name") && m.dana_name && dmSmall) dmSmall.textContent = m.dana_name;
+      }
+    }
+
     /* musik latar: pemutar dibuat runtime karena hasil build tanpa musik */
     var mu = url(m.music_url);
     if (mu && !$("#bgm")) {
