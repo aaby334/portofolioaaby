@@ -460,7 +460,7 @@
         '<p class="mc-email">' +
         (o.buyer_email ? 'Email: <a href="mailto:' + esc(o.buyer_email) + '">' + esc(o.buyer_email) + '</a>' : 'Email: -') +
         '<br>No HP/WA: ' + (wa ? '<a href="https://wa.me/' + wa + '" target="_blank" rel="noopener">' + esc(o.buyer_wa) + '</a>' : '-') +
-        '</p></article>';
+        '</p><div class="rc-acts"><button type="button" class="btn sm d" data-del-order="' + esc(docId(o)) + '">Hapus orderan</button></div></article>';
     }).join("");
   }
 
@@ -886,6 +886,7 @@
       var dr = find(state.reviews, b.dataset.delReview);
       del(dr && dr._inbox ? "reviewsInbox" : "reviews", b.dataset.delReview, "ulasan");
     }
+    else if (b.dataset.delOrder) del("qrisOrders", b.dataset.delOrder, "orderan");
     else if (b.dataset.delMessage) del("messages", b.dataset.delMessage, "pesan");
   });
 
