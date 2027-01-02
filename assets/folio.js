@@ -1800,7 +1800,25 @@
         if (arr.indexOf(id) >= 0) { toast('Sudah ada di keranjang'); return; }
         arr.push(id); store('folio_shelf', JSON.stringify(arr));
         var n = $('#shelfN'); if (n) n.textContent = arr.length;
-        var sb = $('#shelfBtn'); if (sb) { sb.classList.remove('shake'); void sb.offsetWidth; sb.classList.add('shake'); }
+        var sb = $('#shelfBtn');
+        var imgEl = coModal ? coModal.querySelector('.co-item img') : null;
+        if (sb && imgEl && !reduce) {
+          var a = imgEl.getBoundingClientRect(), z = sb.getBoundingClientRect();
+          var fly = D.createElement('img'); fly.src = coState.img; fly.alt = ''; fly.className = 'fly-cart';
+          fly.style.left = a.left + 'px'; fly.style.top = a.top + 'px';
+          fly.style.width = a.width + 'px'; fly.style.height = a.height + 'px';
+          D.body.appendChild(fly);
+          var dx = (z.left + z.width / 2) - (a.left + a.width / 2);
+          var dy = (z.top + z.height / 2) - (a.top + a.height / 2);
+          requestAnimationFrame(function () {
+            fly.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.08) rotate(12deg)';
+            fly.style.opacity = '.25';
+          });
+          setTimeout(function () {
+            fly.remove();
+            sb.classList.remove('shake'); void sb.offsetWidth; sb.classList.add('shake');
+          }, 780);
+        } else if (sb) { sb.classList.remove('shake'); void sb.offsetWidth; sb.classList.add('shake'); }
         toast('Masuk keranjang ✓');
       } catch (e) {}
     });
