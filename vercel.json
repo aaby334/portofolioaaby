@@ -81,39 +81,39 @@
   "rewrites": [
     {
       "source": "/donasi",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/keranjang",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/project",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/about",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/reviews",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/contact",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/karya",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/karya/:id",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/admin/:menu",
-      "destination": "/admin.html"
+      "destination": "/admin"
     }
   ]
 }
