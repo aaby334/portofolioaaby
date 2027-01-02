@@ -1772,7 +1772,10 @@
       '<label><span>Email</span><input id="coEmail" type="email" autocomplete="email" placeholder="nama@email.com" value="' + coEsc(coState.email || '') + '"></label>' +
       '</div>' +
       '<h4 class="co-sub">Order confirmation</h4>' +
-      '<div class="co-methods">' + methods.map(function (m, i) {
+      '<button type="button" class="co-method-toggle" id="coMethodToggle" aria-expanded="' + (coState.methodsOpen ? 'true' : 'false') + '">' +
+      '<span><b>' + coEsc(methods[coState.method].name) + '</b><small>' + (coState.methodsOpen ? 'Tutup pilihan metode' : 'Ketuk untuk ganti metode pembayaran') + '</small></span>' +
+      '<span class="co-chevron">' + (coState.methodsOpen ? '&#9650;' : '&#9660;') + '</span></button>' +
+      '<div class="co-methods"' + (coState.methodsOpen ? '' : ' hidden') + '>' + methods.map(function (m, i) {
         return '<button type="button" class="co-method' + (coState.method === i ? ' on' : '') + '" data-m="' + i + '">' +
           '<span class="co-method-info"><b>' + coEsc(m.name) + '</b><small>' +
           coEsc(m.value ? m.value + (m.note ? ' · ' + m.note : '') : m.note) + '</small></span>' +
@@ -1784,8 +1787,9 @@
     $('#coClose').addEventListener('click', coClose);
     $('#coMinus').addEventListener('click', function () { if (coState.qty > 1) { coState.qty--; coRender(); } });
     $('#coPlus').addEventListener('click', function () { if (coState.qty < 99) { coState.qty++; coRender(); } });
+    $('#coMethodToggle').addEventListener('click', function () { coState.methodsOpen = !coState.methodsOpen; coRender(); });
     $$('.co-method', coModal).forEach(function (b) {
-      b.addEventListener('click', function () { coState.method = +b.dataset.m; coRender(); });
+      b.addEventListener('click', function () { coState.method = +b.dataset.m; coState.methodsOpen = false; coRender(); });
     });
     $('#coWa').addEventListener('input', function () { coState.wa = this.value; });
     $('#coEmail').addEventListener('input', function () { coState.email = this.value; });
@@ -1793,6 +1797,7 @@
   }
   function coClose() {
     if (coPoll) { clearInterval(coPoll); coPoll = null; }
+    if (window.coCountTimer) { clearInterval(window.coCountTimer); window.coCountTimer = null; }
     if (window.dmWaTimer) { clearInterval(window.dmWaTimer); window.dmWaTimer = null; }
     if (coModal) { coModal.remove(); coModal = null; }
   }
@@ -1824,19 +1829,36 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d.id) throw new Error(d.error || 'gagal');
-        if (coState.method === 0) {
-          area.innerHTML = '<div class="co-qr"><img src="' + coQrUrl(d.amount_total) + '" alt="QRIS">' +
-            '<p>Scan dan bayar persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan.</p>' +
-            '<p class="co-status" id="coStatus">Menunggu pembayaran...</p>' +
-            '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button></div>';
-        } else {
-          area.innerHTML = '<div class="co-dest"><small>Tujuan pembayaran ' + coEsc(m.name) + '</small>' +
-            '<b>' + coEsc(m.value) + '</b>' + (m.note ? '<small>' + coEsc(m.note) + '</small>' : '') +
-            '<p>Transfer persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan, biar terkonfirmasi otomatis.</p>' +
-            '<button type="button" class="co-place" id="coCopyAmt">Salin nominal ' + fmtRp(d.amount_total) + '</button>' +
-            '<button type="button" class="co-cancel" id="coCopyDest">Salin tujuan</button>' +
-            '<p class="co-status" id="coStatus">Menunggu pembayaran...</p>' +
-            '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button></div>';
+        /* tampilan pembayaran terpisah dari menu checkout */
+        var desc = coState.method === 0
+          ? 'Scan QRIS ini pakai aplikasi pembayaran apa pun. Nominal sudah terkunci, sesudah bayar statusnya berubah otomatis.'
+          : 'Transfer ke tujuan di bawah ini pakai aplikasi ' + m.name + '. Nominal wajib persis termasuk kode unik biar terkonfirmasi otomatis.';
+        coModal.innerHTML = '<div class="co-card co-payview" role="dialog" aria-modal="true" aria-label="Pembayaran ' + coEsc(m.name) + '">' +
+          '<div class="co-head"><span></span><h3>Pembayaran ' + coEsc(m.name) + '</h3>' +
+          '<button type="button" class="co-back" id="coPayClose" aria-label="Tutup">&times;</button></div>' +
+          '<p class="co-countdown">Selesaikan dalam <b id="coCountdown">--:--</b></p>' +
+          '<p class="co-status">' + coEsc(coState.title) + ' x' + coState.qty + '</p>' +
+          '<p class="co-desc">' + coEsc(desc) + '</p>' +
+          (coState.method === 0
+            ? '<div class="co-qr"><img src="' + coQrUrl(d.amount_total) + '" alt="QRIS">' +
+              '<p>Scan dan bayar persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan.</p></div>'
+            : '<div class="co-dest"><small>Tujuan pembayaran ' + coEsc(m.name) + '</small>' +
+              '<b>' + coEsc(m.value) + '</b>' + (m.note ? '<small>' + coEsc(m.note) + '</small>' : '') +
+              '<p>Transfer persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan.</p>' +
+              '<button type="button" class="co-place" id="coCopyAmt">Salin nominal ' + fmtRp(d.amount_total) + '</button>' +
+              '<button type="button" class="co-cancel" id="coCopyDest">Salin tujuan</button></div>') +
+          '<p class="co-status" id="coStatus">Menunggu pembayaran...</p>' +
+          '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button></div>';
+        $('#coPayClose').addEventListener('click', coClose);
+        function tickCount() {
+          var el = $('#coCountdown'); if (!el) return;
+          var sisa = Math.max(0, Math.floor((Date.parse(d.expires_at) - Date.now()) / 1000));
+          el.textContent = String(Math.floor(sisa / 60)).padStart(2, '0') + ':' + String(sisa % 60).padStart(2, '0');
+        }
+        tickCount();
+        if (window.coCountTimer) clearInterval(window.coCountTimer);
+        window.coCountTimer = setInterval(tickCount, 1000);
+        if (coState.method !== 0) {
           function salin(txt, el) {
             function ok() { el.textContent = 'Tersalin'; }
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(function () {});
@@ -1853,6 +1875,7 @@
           fetch('/api/qris?id=' + d.id).then(function (r) { return r.json(); }).then(function (st) {
             if (st.status === 'paid') {
               if (coPoll) { clearInterval(coPoll); coPoll = null; }
+              if (window.coCountTimer) { clearInterval(window.coCountTimer); window.coCountTimer = null; }
               /* tampilan sukses terpisah dari menu checkout */
               coModal.innerHTML = '<div class="co-card co-success" role="dialog" aria-modal="true" aria-label="Pembayaran Berhasil">' +
                 '<div class="co-done"><div class="rc-ico">&#10003;</div>' +
@@ -1881,9 +1904,14 @@
               }, 1000);
             } else if (st.status === 'expired' || st.status === 'cancelled') {
               if (coPoll) { clearInterval(coPoll); coPoll = null; }
-              var el2 = $('#coStatus');
-              if (el2) el2.textContent = 'Tagihan kedaluwarsa, klik Place order lagi ya.';
-              btn.disabled = false;
+              if (window.coCountTimer) { clearInterval(window.coCountTimer); window.coCountTimer = null; }
+              coModal.innerHTML = '<div class="co-card co-success" role="dialog" aria-modal="true" aria-label="Tagihan Kedaluwarsa">' +
+                '<div class="co-done"><h4>Tagihan Kedaluwarsa</h4>' +
+                '<p>Waktu pembayaran habis, silakan buat pesanan lagi ya.</p>' +
+                '<button type="button" class="co-place" id="coAgain">Kembali ke checkout</button>' +
+                '<button type="button" class="co-cancel" id="coExpClose">Tutup</button></div></div>';
+              $('#coAgain').addEventListener('click', coRender);
+              $('#coExpClose').addEventListener('click', coClose);
             }
           }).catch(function () {});
         }

@@ -938,3 +938,13 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .co-dl{display:inline-grid;place-items:center;text-decoration:none;margin:6px 0 12px}
 
 .co-link{word-break:break-all}.co-link a{color:var(--accent);text-decoration:underline}.co-success .co-done{padding:28px 22px}
+
+.co-method-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:15px 16px;border-radius:16px;border:1px solid var(--line);background:var(--ink);color:var(--paper);font:inherit;cursor:pointer;margin-bottom:10px}
+.co-method-toggle span{display:flex;flex-direction:column;gap:2px}
+.co-method-toggle small{color:color-mix(in srgb,var(--paper) 70%,transparent)}
+.co-chevron{font-size:14px}
+.co-countdown{text-align:center;margin:6px 0 2px;color:var(--mute)}
+.co-countdown b{color:var(--accent);font-size:20px;font-variant-numeric:tabular-nums}
+.co-desc{text-align:center;color:var(--mute);line-height:1.55;margin:10px 4px 0}
+.co-payview .co-cancel{width:100%;margin-top:14px}
+@media(min-width:760px){.co-card.co-payview,.co-card.co-success{width:min(560px,94vw)}}
