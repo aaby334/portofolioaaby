@@ -1757,6 +1757,9 @@
   function coTotal() { return coState.unit * coState.qty; }
   function coRender() {
     var methods = coMethods();
+    /* e-wallet/bank ada minimal transfer Rp10.000: nominal kecil diarahkan QRIS */
+    var kecil = coTotal() > 0 && coTotal() < 10000;
+    if (kecil && coState.method !== 0) coState.method = 0;
     coModal.innerHTML =
       '<div class="co-card" role="dialog" aria-modal="true" aria-label="Checkout">' +
       '<div class="co-head"><button type="button" class="co-back" id="coClose" aria-label="Kembali">&larr;</button>' +
@@ -1776,11 +1779,13 @@
       '<span><b>' + coEsc(methods[coState.method].name) + '</b><small>' + (coState.methodsOpen ? 'Tutup pilihan metode' : 'Ketuk untuk ganti metode pembayaran') + '</small></span>' +
       '<span class="co-chevron">' + (coState.methodsOpen ? '&#9650;' : '&#9660;') + '</span></button>' +
       '<div class="co-methods"' + (coState.methodsOpen ? '' : ' hidden') + '>' + methods.map(function (m, i) {
-        return '<button type="button" class="co-method' + (coState.method === i ? ' on' : '') + '" data-m="' + i + '">' +
+        var off = kecil && i !== 0;
+        return '<button type="button" class="co-method' + (coState.method === i ? ' on' : '') + (off ? ' off' : '') + '" data-m="' + i + '"' + (off ? ' disabled' : '') + '>' +
           '<span class="co-method-info"><b>' + coEsc(m.name) + '</b><small>' +
-          coEsc(m.value ? m.value + (m.note ? ' · ' + m.note : '') : m.note) + '</small></span>' +
+          coEsc(off ? 'Minimal transfer Rp10.000, pakai QRIS ya' : (m.value ? m.value + (m.note ? ' · ' + m.note : '') : m.note)) + '</small></span>' +
           '<span class="co-radio"></span></button>';
       }).join('') + '</div>' +
+      (kecil ? '<p class="co-status">Nominal di bawah Rp10.000 cuma bisa lewat QRIS, e-wallet ada minimal transfernya.</p>' : '') +
       '<div id="coPayArea"></div>' +
       '<div class="co-foot"><div><small>Total price</small><strong>' + (coTotal() === 0 ? 'Gratis' : fmtRp(coTotal())) + '</strong></div>' +
       '<button type="button" class="co-place" id="coPlace">Place order</button></div></div>';

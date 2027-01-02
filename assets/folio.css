@@ -1018,3 +1018,5 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .co-dest p{margin-top:8px}
 
 .co-open-app{width:100%;margin-top:12px}
+
+.co-method.off{opacity:.45;cursor:not-allowed}
