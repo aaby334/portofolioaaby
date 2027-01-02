@@ -286,9 +286,18 @@
         var list = cats[c], first = list[0];
         var prices = list.filter(function (w) { return w.price != null; }).map(function (w) { return Math.round(w.price * (100 - (w.discount || 0)) / 100); });
         var range = prices.length ? "Rp" + Math.min.apply(null, prices).toLocaleString("id-ID") + (Math.max.apply(null, prices) !== Math.min.apply(null, prices) ? "\u2013" + Math.max.apply(null, prices).toLocaleString("id-ID") : "") : "harga belum diatur";
+        var imgs = list.slice(0, 3).map(function (w, i) {
+          return '<div class="gf-poster' + (i === 1 ? " fan-r" : i === 2 ? " fan-l" : "") + '">' +
+            (w.image ? '<img src="' + esc(imgSrc(w.image)) + '" alt="" loading="lazy">' : "") + '</div>';
+        }).join("");
         return '<article class="admin-folder" data-open-folder="' + esc(c) + '" tabindex="0" role="button" aria-label="Buka folder ' + esc(c) + '">' +
-          '<div class="af-visual">' + (first.image ? '<img src="' + esc(imgSrc(first.image)) + '" alt="">' : "") + '</div>' +
-          '<b>' + esc(c) + '</b><small>' + list.length + ' karya \u00b7 ' + range + '</small></article>';
+          '<div class="gf-folder"><div class="gf-back"><span class="gf-tab">' + String(Object.keys(cats).sort().indexOf(c) + 1).padStart(2, "0") + '</span></div>' +
+          '<div class="gf-stack">' + imgs + '</div>' +
+          '<div class="gf-front"><div class="gf-label"><strong class="gf-title">' + esc(c) + '</strong>' +
+          '<small class="gf-count">' + list.length + ' desain</small>' +
+          '<span class="gf-price-row"><b>' + range + '</b>' +
+          '<button type="button" class="gf-edit-price" data-edit-folder-price="' + esc(c) + '" title="Edit harga folder" aria-label="Edit harga folder ' + esc(c) + '">\u270e</button></span>' +
+          '</div></div></div></article>';
       }).join("");
       return;
     }
@@ -794,6 +803,10 @@
   });
 
   document.addEventListener("click", function (ev) {
+    var ef = ev.target.closest("[data-edit-folder-price]");
+    if (ef) { adminFolder = ef.dataset.editFolderPrice; renderWorks();
+      setTimeout(function () { var i = document.querySelector(".folder-head .fp-price"); if (i) { i.focus(); i.select(); } }, 50);
+      return; }
     var of = ev.target.closest("[data-open-folder]");
     if (of) { adminFolder = of.dataset.openFolder; renderWorks(); return; }
     var b = ev.target.closest("button"); if (!b) return;
