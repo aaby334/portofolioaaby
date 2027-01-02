@@ -1846,14 +1846,13 @@
           (coState.method === 0
             ? '<div class="co-qr"><img src="' + coQrUrl(d.amount_total) + '" alt="QRIS">' +
               '<p>Scan dan bayar persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan.</p></div>'
-            : '<div class="co-dest"><small>' + coEsc(m.name) + (m.note ? ' · ' + coEsc(m.note) : '') + '</small>' +
-              '<b>' + coEsc(m.value) + '</b>' +
-              '<button type="button" class="co-copy-link" id="coCopyDest">Salin tujuan</button>' +
-              '<p>Transfer persis <b>' + fmtRp(d.amount_total) + '</b></p></div>') +
+            : '<div class="co-receipt co-dest-rows">' +
+              '<div class="co-row"><span>Nomor ' + coEsc(m.name) + '</span><b>' + coEsc(m.value) + '</b></div>' +
+              (m.note ? '<div class="co-row"><span>Nama penerima</span><b>' + coEsc(m.note) + '</b></div>' : '') +
+              '<div class="co-row"><span>Transfer persis</span><b>' + fmtRp(d.amount_total) + '</b></div></div>') +
           (coState.method === 0
             ? '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button>'
-            : '<button type="button" class="co-place co-open-app" id="coOpenApp">Buka aplikasi ' + coEsc(m.name) + '</button>' +
-              '<div class="co-btn-row"><button type="button" class="co-place" id="coCopyAmt">Salin nominal</button>' +
+            : '<div class="co-btn-row"><button type="button" class="co-place" id="coCopyDest">Salin nomor</button>' +
               '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button></div>') + '</div>';
         $('#coPayClose').addEventListener('click', coClose);
         function tickCount() {
@@ -1869,16 +1868,6 @@
             function ok() { el.textContent = 'Tersalin'; }
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(function () {});
           }
-          $('#coCopyAmt').addEventListener('click', function () { salin(String(d.amount_total), this); });
-          var openBtn = $('#coOpenApp');
-          if (openBtn) openBtn.addEventListener('click', function () {
-            salin(String(d.amount_total), openBtn);
-            var nm = String(m.name || '').toLowerCase();
-            var scheme = nm.indexOf('dana') >= 0 ? 'dana://' : nm.indexOf('gopay') >= 0 || nm.indexOf('gojek') >= 0 ? 'gojek://' :
-              nm.indexOf('shopee') >= 0 ? 'shopeepay://' : nm.indexOf('seabank') >= 0 ? 'seabank://' : nm.indexOf('ovo') >= 0 ? 'ovo://' : '';
-            openBtn.textContent = 'Nominal tersalin, membuka aplikasi...';
-            if (scheme) setTimeout(function () { window.location.href = scheme; }, 350);
-          });
           $('#coCopyDest').addEventListener('click', function () { salin(String(m.value || ''), this); });
         }
         $('#coCancel').addEventListener('click', function () {
