@@ -1020,3 +1020,34 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .co-open-app{width:100%;margin-top:12px}
 
 .co-method.off{opacity:.45;cursor:not-allowed}
+
+/* ---------- About: perapihan Windows + Android/iOS ---------- */
+[data-page="about"]{padding-bottom:150px}
+[data-page="about"] .phead{margin-bottom:22px}
+[data-page="about"] .card.paper{padding:24px 26px}
+[data-page="about"] .card.paper p{font-size:15.5px;line-height:1.75}
+[data-page="about"] .sub{margin:28px 0 12px}
+@media (min-width:760px){
+  .about-grid{grid-template-columns:1.12fr .88fr;gap:36px}
+  .stage-id{height:512px}
+  #lanyard{--L:296px;top:-176px}
+  .hint-id{bottom:2px}
+  .skills-grid{grid-template-columns:repeat(2,1fr);gap:12px}
+  .desk-pad{height:104px}
+}
+@media (max-width:759px){
+  [data-page="about"]{padding:88px 0 132px}
+  .about-grid{gap:8px}
+  .stage-id{height:452px;margin-top:-18px}
+  [data-page="about"] .card.paper{padding:20px}
+  [data-page="about"] .card.paper p{font-size:15px;line-height:1.7}
+  [data-page="about"] .sub{margin:24px 0 10px;font-size:23px}
+  .skills-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .sk-card{padding:12px;gap:10px;border-radius:15px}
+  .sk-ico{width:34px;height:34px;border-radius:9px}
+  .sk-top b{font-size:13px}
+  .sk-top span{font-size:11.5px}
+}
+@media (max-width:380px){
+  .skills-grid{grid-template-columns:1fr}
+}
