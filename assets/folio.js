@@ -314,6 +314,7 @@
     dmCurAmt = n;
     if (!dmKeepOrder) {
       dmStopPoll();
+      try { localStorage.removeItem('dmOrder'); } catch (e) {}
       if (dmPayStatus) { dmPayStatus.textContent = ''; dmPayStatus.className = 'dm-pay-status'; }
       if (dmPayBtn) { dmPayBtn.disabled = false; dmPayBtn.textContent = 'Bayar & cek otomatis'; }
     }
@@ -356,6 +357,38 @@
   });
   /* Checkout otomatis: server bikin tagihan nominal unik, halaman ini
      menanyakan statusnya sampai lunas/kedaluwarsa. */
+  function dmShowOrder(d) {
+    dmKeepOrder = true; setQrisAmt(d.amount_total); dmKeepOrder = false; dmCurAmt = d.amount_base;
+    if (dmAmt) dmAmt.value = d.amount_base.toLocaleString('id-ID');
+    var jam = new Date(d.expires_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    if (dmNote) dmNote.textContent = 'Bayar tepat ' + fmtRp(d.amount_total) + ' (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan';
+    dmPayBtn.disabled = true;
+    dmPayBtn.textContent = 'Menunggu pembayaran...';
+    dmPayStatus.className = 'dm-pay-status';
+    dmPayStatus.textContent = 'Menunggu pembayaran, berlaku sampai ' + jam + '...';
+    function cek() {
+      fetch('/api/qris?id=' + encodeURIComponent(d.id)).then(function (r) { return r.json(); })
+      .then(function (st) {
+        if (st.status === 'paid') {
+          dmStopPoll();
+          dmPayStatus.className = 'dm-pay-status paid';
+          dmPayStatus.textContent = '\u2713 Pembayaran diterima ' + fmtRp(d.amount_total) + ', makasih! Kirim detail ordernya ke WhatsApp ya';
+          dmPayBtn.textContent = 'Sudah lunas \u2713';
+          if (dmNote) dmNote.textContent = 'Pembayaran selesai, QR ini sudah tidak perlu di-scan lagi';
+        } else if (st.status === 'expired') {
+          dmStopPoll();
+          dmPayStatus.textContent = 'Tagihannya kedaluwarsa, buat QR baru ya';
+          dmPayBtn.disabled = false;
+          dmPayBtn.textContent = 'Buat QR baru';
+        }
+      }).catch(function () {});
+    }
+    dmStopPoll(); cek(); dmPoll = setInterval(cek, 3000);
+  }
+  try {
+    var dmSaved = JSON.parse(localStorage.getItem('dmOrder') || 'null');
+    if (dmSaved && dmSaved.id && Date.parse(dmSaved.expires_at) + 86400000 > Date.now()) dmShowOrder(dmSaved);
+  } catch (e) {}
   if (dmPayBtn) dmPayBtn.addEventListener('click', function () {
     if (!dmPayStatus) return;
     if (dmCurAmt < 1000) { dmPayStatus.textContent = 'Isi nominal minimal Rp1.000 dulu ya'; return; }
@@ -369,28 +402,8 @@
     .then(function (x) {
       if (!x.ok) throw new Error(x.d.error || 'gagal');
       var d = x.d;
-      dmKeepOrder = true; setQrisAmt(d.amount_total); dmKeepOrder = false; dmCurAmt = d.amount_base;
-      var jam = new Date(d.expires_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-      if (dmNote) dmNote.textContent = 'Bayar tepat ' + fmtRp(d.amount_total) + ' (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan';
-      dmPayStatus.textContent = 'Menunggu pembayaran, berlaku sampai ' + jam + '...';
-      dmPayBtn.textContent = 'Menunggu pembayaran...';
-      dmStopPoll();
-      dmPoll = setInterval(function () {
-        fetch('/api/qris?id=' + encodeURIComponent(d.id)).then(function (r) { return r.json(); })
-        .then(function (s) {
-          if (s.status === 'paid') {
-            dmStopPoll();
-            dmPayStatus.className = 'dm-pay-status paid';
-            dmPayStatus.textContent = 'Pembayaran diterima, makasih! Kirim detail ordernya ke WhatsApp ya';
-            dmPayBtn.textContent = 'Sudah lunas';
-          } else if (s.status === 'expired') {
-            dmStopPoll();
-            dmPayStatus.textContent = 'Tagihannya kedaluwarsa, buat QR baru ya';
-            dmPayBtn.disabled = false;
-            dmPayBtn.textContent = 'Buat QR baru';
-          }
-        }).catch(function () {});
-      }, 3000);
+      try { localStorage.setItem('dmOrder', JSON.stringify(d)); } catch (e) {}
+      dmShowOrder(d);
     }).catch(function () {
       dmPayBtn.disabled = false;
       dmPayStatus.textContent = 'Cek otomatis belum aktif, bayar nominal di QR lalu kirim buktinya ke WhatsApp ya';

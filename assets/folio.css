@@ -588,7 +588,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .dm-pay{width:min(320px,100%);height:48px;border:0;border-radius:999px;background:var(--ink);color:var(--card);font:700 15px/1 Inter,sans-serif;cursor:pointer}
 .dm-pay:disabled{opacity:.55;cursor:wait}
 .dm-pay-status{margin:0;font-size:13px;font-weight:600;color:var(--mute);text-align:center;min-height:1em}
-.dm-pay-status.paid{color:#16a34a}
+.dm-pay-status.paid{color:#14532d;background:#dcfce7;border:1px solid #86efac;border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.45;width:min(320px,100%)}
 .dm-list{display:flex;flex-direction:column;gap:10px}
 .dm-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;background:var(--paper);border:1px solid var(--line)}
 .dm-info{display:flex;flex-direction:column;gap:2px;min-width:0}
