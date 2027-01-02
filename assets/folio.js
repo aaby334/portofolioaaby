@@ -278,7 +278,7 @@
     dmResult.className = 'dm-result ' + state;
     dmResult.innerHTML =
       '<div class="rc-dash"></div>' +
-      '<div class="rc-ico">' + (paid ? '\u2713' : expired ? '\u2715' : '\u25f7') + '</div>' +
+      '<div class="rc-ico">' + (paid ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>' : expired ? '\u2715' : '\u25f7') + '</div>' +
       '<h3>' + (paid ? 'Pembayaran Berhasil' : expired ? 'Tagihan Kedaluwarsa' : 'Menunggu Pembayaran') + '</h3>' +
       '<p class="rc-time">' + dmFmtTime(new Date()) + '</p>' +
       '<div class="rc-amt">IDR ' + d.amount_total.toLocaleString('id-ID') + '.00</div>' +
@@ -290,10 +290,12 @@
       '<div class="rc-row"><span>Status</span><b>' + (paid ? 'Lunas' : expired ? 'Kedaluwarsa' : 'Tertunda, berlaku sampai ' + jamExp) + '</b></div>' +
       '</div>' +
       (paid ? '<p class="rc-time" id="dmWaCount">Membuka WhatsApp dalam 15 detik...</p>' +
-              '<button type="button" class="rc-close rc-wa" id="dmResultWa">Kirim bukti ke WhatsApp sekarang</button>' : '') +
-      '<button type="button" class="rc-close" id="dmResultClose">Tutup</button>' +
+              '<div class="co-btn-row"><button type="button" class="co-place" id="dmResultWa">Kirim bukti ke WhatsApp</button>' +
+              '<button type="button" class="co-cancel" id="dmResultClose">Tutup</button></div>' :
+              '<button type="button" class="rc-close" id="dmResultClose">Tutup</button>') +
       (paid || expired ? '<br><button type="button" class="rc-new" id="dmResultNew">Buat pembayaran baru</button>' : '');
     dmResult.hidden = false;
+    if (paid) { try { var AC = window.AudioContext || window.webkitAudioContext; if (AC) { var ctx = new AC(); [[523,0],[659,.12],[784,.24],[1046,.36]].forEach(function (n) { var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = n[0]; g.gain.setValueAtTime(.0001, ctx.currentTime + n[1]); g.gain.exponentialRampToValueAtTime(.25, ctx.currentTime + n[1] + .03); g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + n[1] + .55); o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + n[1]); o.stop(ctx.currentTime + n[1] + .6); }); } } catch (e) {} }
     var qbox = $('.dm-qris'), list = $('.dm-list');
     if (paid || expired) { if (qbox) qbox.style.display = 'none'; if (list) list.style.display = 'none'; }
     else { if (qbox) qbox.style.display = ''; if (list) list.style.display = ''; }
