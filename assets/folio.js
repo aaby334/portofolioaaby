@@ -651,7 +651,7 @@
         ob.setAttribute('aria-label', 'Order ' + (card.dataset.title || 'karya ini') + ' via WhatsApp');
         ob.addEventListener('click', function (e) {
           e.preventDefault(); e.stopPropagation();
-          orderWork({ title: card.dataset.title, cat: card.dataset.cat });
+          if (window.openCheckout) window.openCheckout(card); else orderWork({ title: card.dataset.title, cat: card.dataset.cat });
         });
         priceBox.appendChild(ob);
       }
@@ -1743,4 +1743,151 @@
       setTimeout(function () { ov.remove(); }, 300);
     }, 1000);
   });
+
+  /* ---------- Checkout karya ---------- */
+  var coModal = null, coState = null, coPoll = null;
+  function coEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function coMethods() {
+    var list = [{ name: 'QRIS', value: '', note: 'Scan, nominal otomatis terkunci' }];
+    var ms = (window.FOLIO && Array.isArray(window.FOLIO.methods)) ? window.FOLIO.methods : [];
+    ms.forEach(function (m) { if (m && m.name) list.push(m); });
+    if (list.length === 1) list.push({ name: 'DANA', value: '085789505165', note: 'Albim Jesti' });
+    return list;
+  }
+  function coTotal() { return coState.unit * coState.qty; }
+  function coRender() {
+    var methods = coMethods();
+    coModal.innerHTML =
+      '<div class="co-card" role="dialog" aria-modal="true" aria-label="Checkout">' +
+      '<div class="co-head"><button type="button" class="co-back" id="coClose" aria-label="Kembali">&larr;</button>' +
+      '<h3>My Order</h3><span></span></div>' +
+      '<div class="co-item"><img src="' + coEsc(coState.img) + '" alt="">' +
+      '<div class="co-item-info"><b>' + coEsc(coState.title) + '</b><small>' + coEsc(coState.cat) + '</small>' +
+      '<strong>' + fmtRp(coState.unit) + '</strong></div>' +
+      '<div class="co-qty"><button type="button" id="coMinus" aria-label="Kurangi">&minus;</button>' +
+      '<span>' + coState.qty + '</span><button type="button" id="coPlus" aria-label="Tambah">+</button></div></div>' +
+      '<h4 class="co-sub">Order confirmation</h4>' +
+      '<div class="co-methods">' + methods.map(function (m, i) {
+        return '<button type="button" class="co-method' + (coState.method === i ? ' on' : '') + '" data-m="' + i + '">' +
+          '<span class="co-method-info"><b>' + coEsc(m.name) + '</b><small>' +
+          coEsc(m.value ? m.value + (m.note ? ' · ' + m.note : '') : m.note) + '</small></span>' +
+          '<span class="co-radio"></span></button>';
+      }).join('') + '</div>' +
+      '<div id="coPayArea"></div>' +
+      '<div class="co-foot"><div><small>Total price</small><strong>' + fmtRp(coTotal()) + '</strong></div>' +
+      '<button type="button" class="co-place" id="coPlace">Place order</button></div></div>';
+    $('#coClose').addEventListener('click', coClose);
+    $('#coMinus').addEventListener('click', function () { if (coState.qty > 1) { coState.qty--; coRender(); } });
+    $('#coPlus').addEventListener('click', function () { if (coState.qty < 99) { coState.qty++; coRender(); } });
+    $$('.co-method', coModal).forEach(function (b) {
+      b.addEventListener('click', function () { coState.method = +b.dataset.m; coRender(); });
+    });
+    $('#coPlace').addEventListener('click', coPlace);
+  }
+  function coClose() {
+    if (coPoll) { clearInterval(coPoll); coPoll = null; }
+    if (window.dmWaTimer) { clearInterval(window.dmWaTimer); window.dmWaTimer = null; }
+    if (coModal) { coModal.remove(); coModal = null; }
+  }
+  function coQrUrl(amount) {
+    var qr = qrcode(0, 'M'); qr.addData(qrisDyn(amount)); qr.make();
+    var count = qr.getModuleCount(), scale = 10, quiet = 4, size = (count + quiet * 2) * scale;
+    var cv = D.createElement('canvas'); cv.width = size; cv.height = size;
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size); ctx.fillStyle = '#000';
+    for (var r = 0; r < count; r++) for (var c = 0; c < count; c++)
+      if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+    return cv.toDataURL('image/png');
+  }
+  function coWa(text) {
+    var num = String((window.FOLIO && window.FOLIO.wa) || '').replace(/\D/g, '');
+    if (!num) { var f = $('.wa-float'); var mm = f && f.href.match(/wa\.me\/(\d+)/); num = mm ? mm[1] : ''; }
+    var url = 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
+    if (!window.open(url, '_blank', 'noopener')) window.location.href = url;
+  }
+  function coPlace() {
+    var area = $('#coPayArea'), btn = $('#coPlace'), m = coMethods()[coState.method];
+    btn.disabled = true;
+    if (coState.method !== 0) {
+      area.innerHTML = '<div class="co-dest"><small>Tujuan pembayaran ' + coEsc(m.name) + '</small>' +
+        '<b>' + coEsc(m.value) + '</b>' + (m.note ? '<small>' + coEsc(m.note) + '</small>' : '') +
+        '<p>Transfer persis <b>' + fmtRp(coTotal()) + '</b>, lalu kirim buktinya ke WhatsApp.</p>' +
+        '<button type="button" class="co-place" id="coWaBtn">Kirim bukti ke WhatsApp</button></div>';
+      $('#coWaBtn').addEventListener('click', function () {
+        coWa('Halo kak, saya order "' + coState.title + '" (' + coState.cat + ') x' + coState.qty +
+          ', total ' + fmtRp(coTotal()) + ' via ' + m.name + '. Ini bukti pembayarannya:');
+      });
+      btn.disabled = false;
+      return;
+    }
+    area.innerHTML = '<p class="co-status">Membuat tagihan QRIS...</p>';
+    fetch('/api/qris', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount: coTotal(), note: coState.title + ' x' + coState.qty }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.id) throw new Error(d.error || 'gagal');
+        area.innerHTML = '<div class="co-qr"><img src="' + coQrUrl(d.amount_total) + '" alt="QRIS">' +
+          '<p>Scan dan bayar persis <b>' + fmtRp(d.amount_total) + '</b> (termasuk kode unik ' + d.unique_code + '), jangan dibulatkan.</p>' +
+          '<p class="co-status" id="coStatus">Menunggu pembayaran...</p>' +
+          '<button type="button" class="co-cancel" id="coCancel">Batalkan transaksi</button></div>';
+        $('#coCancel').addEventListener('click', function () {
+          fetch('/api/qris', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cancel: d.id }) }).catch(function () {});
+          coClose();
+        });
+        function cek() {
+          fetch('/api/qris?id=' + d.id).then(function (r) { return r.json(); }).then(function (st) {
+            if (st.status === 'paid') {
+              if (coPoll) { clearInterval(coPoll); coPoll = null; }
+              area.innerHTML = '<div class="co-done"><div class="rc-ico">&#10003;</div>' +
+                '<h4>Pembayaran Berhasil</h4><p>' + fmtRp(d.amount_total) + ' diterima, makasih!</p>' +
+                '<p class="co-status" id="coWaCount">Membuka WhatsApp dalam 15 detik...</p>' +
+                '<button type="button" class="co-place" id="coWaNow">Kirim bukti ke WhatsApp sekarang</button>' +
+                '<button type="button" class="co-cancel" id="coDoneClose">Tutup</button></div>';
+              var sisa = 15;
+              function buka() {
+                if (window.dmWaTimer) { clearInterval(window.dmWaTimer); window.dmWaTimer = null; }
+                coWa('Halo kak, pembayaran saya berhasil.\nOrder: "' + coState.title + '" (' + coState.cat + ') x' + coState.qty +
+                  '\nNominal: ' + fmtRp(d.amount_total) + ' (termasuk kode unik ' + d.unique_code + ')\nMetode: QRIS\nDetail order saya: ');
+              }
+              $('#coWaNow').addEventListener('click', buka);
+              $('#coDoneClose').addEventListener('click', coClose);
+              if (window.dmWaTimer) clearInterval(window.dmWaTimer);
+              window.dmWaTimer = setInterval(function () {
+                sisa--;
+                var el = $('#coWaCount');
+                if (el) el.textContent = 'Membuka WhatsApp dalam ' + sisa + ' detik...';
+                if (sisa <= 0) buka();
+              }, 1000);
+            } else if (st.status === 'expired' || st.status === 'cancelled') {
+              if (coPoll) { clearInterval(coPoll); coPoll = null; }
+              var el2 = $('#coStatus');
+              if (el2) el2.textContent = 'Tagihan kedaluwarsa, klik Place order lagi ya.';
+              btn.disabled = false;
+            }
+          }).catch(function () {});
+        }
+        cek();
+        coPoll = setInterval(cek, 3000);
+      })
+      .catch(function () {
+        area.innerHTML = '<p class="co-status">QRIS otomatis lagi gangguan, coba lagi atau pilih metode lain.</p>';
+        btn.disabled = false;
+      });
+  }
+  window.openCheckout = function (card) {
+    var unit = parseInt(card.dataset.price, 10) || 0;
+    if (!unit) {
+      var promo = card.querySelector('.pl-promo');
+      var mm = promo && promo.textContent.match(/Rp\s?([\d.]+)/);
+      unit = mm ? parseInt(mm[1].replace(/\./g, ''), 10) : 0;
+    }
+    coState = { title: card.dataset.title || 'Karya', cat: card.dataset.cat || '',
+      img: card.dataset.img || '', unit: unit, qty: 1, method: 0 };
+    coModal = D.createElement('div');
+    coModal.className = 'co-modal';
+    D.body.appendChild(coModal);
+    coModal.addEventListener('click', function (e) { if (e.target === coModal) coClose(); });
+    coRender();
+  };
 })();

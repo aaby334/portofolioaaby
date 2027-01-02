@@ -212,6 +212,7 @@
     if (has("donate_methods")) {
       var methods = [];
       try { methods = JSON.parse(m.donate_methods || "[]"); } catch (e) { methods = []; }
+      if (window.FOLIO) window.FOLIO.methods = methods;
       var dmList = $(".dm-list");
       var esc = function (x) { var d = document.createElement("div"); d.textContent = String(x == null ? "" : x); return d.innerHTML.replace(/"/g, "&quot;"); };
       if (dmList && Array.isArray(methods)) {
@@ -261,4 +262,25 @@
       document.body.appendChild(au);
     }
   }).catch(function () { /* situs statis tetap tampil apa adanya */ });
+
+  /* harga per karya dari panel admin (works.price) */
+  if (A && A.list) {
+    A.list("works", ["limit(200)"]).then(function (rows) {
+      var byId = {}, byTitle = {};
+      (rows || []).forEach(function (w) {
+        if (!w.price) return;
+        if (w.legacy_id != null) byId[String(w.legacy_id)] = w.price;
+        if (w.title) byTitle[String(w.title).toLowerCase()] = w.price;
+      });
+      $$(".gp-card").forEach(function (card) {
+        var price = byId[card.dataset.id] || byTitle[String(card.dataset.title || "").toLowerCase()];
+        if (!price) return;
+        card.dataset.price = price;
+        var promo = card.querySelector(".pl-promo");
+        if (promo) promo.textContent = rp(price);
+        var strike = card.querySelector(".pl-price s");
+        if (strike) strike.style.display = "none";
+      });
+    }).catch(function () {});
+  }
 })();

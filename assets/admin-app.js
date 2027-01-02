@@ -280,7 +280,8 @@
         '<div class="wbook" style="--cc:' + cc + ";--sc:" + sc + '">' +
           (w.image ? '<img src="' + esc(imgSrc(w.image)) + '" alt="' + esc(w.title) + '" loading="lazy" decoding="async">' : "") +
           '<span class="wsort" title="Urutan">#' + esc(w.sort == null ? 0 : w.sort) + "</span></div>" +
-        '<div class="winfo"><b>' + esc(w.title) + "</b><small>" + esc(cat) + "</small></div>" +
+        '<div class="winfo"><b>' + esc(w.title) + "</b><small>" + esc(cat) +
+          (w.price ? " · Rp" + Number(w.price).toLocaleString("id-ID") : " · harga belum diatur") + "</small></div>" +
         (state.seedMode ? "" :
           '<div class="wacts">' +
             '<button type="button" class="icon-b" data-sort-work="' + esc(docId(w)) + '" data-delta="-1" title="Geser lebih awal (urutan -1)" aria-label="Urutan minus">−</button>' +
@@ -669,6 +670,7 @@
     fields.forEach(function (f) {
       var v = fd.get(f);
       if (f === "sort") v = parseInt(v, 10) || 0;
+      if (f === "price") v = v === "" || v == null ? null : Math.max(0, parseInt(v, 10) || 0);
       if (f === "visible") v = !!form.querySelector("[name=visible]").checked;
       data[f] = v;
     });
@@ -696,7 +698,7 @@
     });
   }
   bindAdd("#workForm", "works",
-    ["title", "category", "description", "sort", "cover_color", "spine_color", "paper_color"],
+    ["title", "category", "description", "sort", "price", "cover_color", "spine_color", "paper_color"],
     "#workMsg", resetWorkPreview);
   bindAdd("#projectForm", "projects",
     ["title", "url", "description", "sort", "visible"], "#projectMsg");
@@ -709,6 +711,7 @@
     $("#e_cat").value = w.category || "";
     $("#e_desc").value = w.description || "";
     $("#e_sort").value = w.sort == null ? 0 : w.sort;
+    $("#e_price").value = w.price == null ? "" : w.price;
     $("#e_cc").value = hex(w.cover_color, "#e9e5db");
     $("#e_sc").value = hex(w.spine_color, "#cfc9bb");
     $("#e_pc").value = hex(w.paper_color, "#fbf8f1");
@@ -727,7 +730,7 @@
     ev.preventDefault();
     if (state.seedMode || !editingWorkId) return;
     var form = ev.target;
-    var data = formData(form, ["title", "category", "description", "sort", "cover_color", "spine_color", "paper_color"]);
+    var data = formData(form, ["title", "category", "description", "sort", "price", "cover_color", "spine_color", "paper_color"]);
     var msg = $("#editMsg"); msg.textContent = "Menyimpan…";
     maybeUpload(form.querySelector("[name=imageFile]")).then(function (img) {
       if (img) data.image = img;
