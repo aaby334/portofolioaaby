@@ -1849,12 +1849,15 @@
           fetch('/api/qris?id=' + d.id).then(function (r) { return r.json(); }).then(function (st) {
             if (st.status === 'paid') {
               if (coPoll) { clearInterval(coPoll); coPoll = null; }
-              area.innerHTML = '<div class="co-done"><div class="rc-ico">&#10003;</div>' +
+              /* tampilan sukses terpisah dari menu checkout */
+              coModal.innerHTML = '<div class="co-card co-success" role="dialog" aria-modal="true" aria-label="Pembayaran Berhasil">' +
+                '<div class="co-done"><div class="rc-ico">&#10003;</div>' +
                 '<h4>Pembayaran Berhasil</h4><p>' + fmtRp(d.amount_total) + ' diterima, makasih!</p>' +
-                (st.delivery_link ? '<p>File/link pesananmu:</p><a class="co-place co-dl" href="' + coEsc(st.delivery_link) + '" target="_blank" rel="noopener">Buka / unduh file</a>' : '') +
+                '<p class="co-status">Order: ' + coEsc(coState.title) + ' x' + coState.qty + '</p>' +
+                (st.delivery_link ? '<p>Link file pesananmu:</p><p class="co-link"><a href="' + coEsc(st.delivery_link) + '" target="_blank" rel="noopener">' + coEsc(st.delivery_link) + '</a></p>' : '') +
                 '<p class="co-status" id="coWaCount">Membuka WhatsApp dalam 15 detik...</p>' +
                 '<button type="button" class="co-place" id="coWaNow">Kirim bukti ke WhatsApp sekarang</button>' +
-                '<button type="button" class="co-cancel" id="coDoneClose">Tutup</button></div>';
+                '<button type="button" class="co-cancel" id="coDoneClose">Tutup</button></div></div>';
               var sisa = 15;
               function buka() {
                 if (window.dmWaTimer) { clearInterval(window.dmWaTimer); window.dmWaTimer = null; }
