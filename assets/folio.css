@@ -1056,6 +1056,6 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 @media (min-width:760px){
   .about-desk{display:none!important}
   .stage-id{flex:1;height:auto;min-height:788px}
-  #lanyard{--L:330px;--cw:252px;--ch:547px;top:-196px}
+  #lanyard{--L:507px;--cw:240px;--ch:360px;top:-196px}
   .hint-id{bottom:0}
 }
