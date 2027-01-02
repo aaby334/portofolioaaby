@@ -492,6 +492,7 @@ def render_donate():
                    '<p class="dm-pay-status" id="dmPayStatus" aria-live="polite"></p>'
                    '<button type="button" class="dm-cancel" id="dmCancelBtn" hidden>Batalkan transaksi</button>'
                    f'<a class="pill sm" id="dmQrisDl" href="uploads/{e(qris)}" download="QRIS-{e(dl)}.{e(ext)}">Unduh QRIS</a></div>')
+    out.append('<div id="dmResult" class="dm-result" hidden></div>')
     if donate_methods:
         out.append('<div class="dm-list">')
         for dm in donate_methods:
@@ -609,8 +610,8 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20270102f")
-tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20270102f")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20270102g")
+tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20270102g")
 FOLIO["wa"] = wa
 FOLIO["services"] = [list(r) for r in parse_services()]
 FOLIO["promo"] = PROMO
@@ -618,9 +619,9 @@ folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
 tpl = tpl.replace("<?= json_encode(ic('play'), JSON_HEX_TAG) ?>", json.dumps(ic("play")))
 tpl = tpl.replace("<?= json_encode(ic('pause'), JSON_HEX_TAG) ?>", json.dumps(ic("pause")))
-tpl = tpl.replace('<script src="assets/folio.js?v=20270102f"></script>',
+tpl = tpl.replace('<script src="assets/folio.js?v=20270102g"></script>',
                   '<script src="assets/config.js"></script>\n<script src="assets/appwrite.js"></script>\n'
-                  '<script src="assets/folio.js?v=20270102f"></script>')
+                  '<script src="assets/folio.js?v=20270102g"></script>')
 tpl = tpl.replace('href="admin/"', 'href="admin.html"')
 tpl = tpl.replace("<?php endif; ?>", "")
 
@@ -654,9 +655,9 @@ if banner:
 if qris:
     tpl = tpl.replace(f'<img src="uploads/{e(qris)}"',
                       f'<img data-setting="donate_qris" src="uploads/{e(qris)}"')
-tpl = tpl.replace('<script src="assets/folio.js?v=20270102f"></script>',
-                  '<script src="assets/folio.js?v=20270102f"></script>\n'
-                  '<script src="assets/settings-live.js?v=20270102f"></script>')
+tpl = tpl.replace('<script src="assets/folio.js?v=20270102g"></script>',
+                  '<script src="assets/folio.js?v=20270102g"></script>\n'
+                  '<script src="assets/settings-live.js?v=20270102g"></script>')
 # Tombol WA melayang dihapus atas permintaan pengguna; order via tombol
 # "Order Sekarang" di lightbox karya.
 leftovers = re.findall(r"<\?.{0,80}", tpl)

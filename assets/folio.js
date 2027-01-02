@@ -272,6 +272,10 @@
   function openDonate() {
     if (!donateModal) return;
     donateModal.hidden = false;
+    try {
+      var sv = JSON.parse(localStorage.getItem('dmOrder') || 'null');
+      if (sv && sv.id && window.dmShowOrderRef) window.dmShowOrderRef(sv);
+    } catch (e) {}
     setTimeout(function () { if (dmClose) dmClose.focus({ preventScroll: true }); }, 30);
   }
   function closeDonate() {
@@ -285,9 +289,51 @@
      jadi nominal terkunci pas di-scan. Cek manual tetap di DANA admin. */
   var QRIS_BASE = '00020101021126570011ID.DANA.WWW011893600915303621554902090362155490303UMI51440014ID.CO.QRIS.WWW0215ID10266205695520303UMI5204899953033605802ID5925Aaby Digital Payment, Ser6009Banyuasin61053096763046F96';
   var dmAmt = $('#dmAmt'), dmNote = $('#dmAmtNote'), dmImg = $('#dmQrisImg'), dmDl = $('#dmQrisDl'), dmStaticSrc = '';
-  var dmPayBtn = $('#dmPayBtn'), dmPayStatus = $('#dmPayStatus'), dmCancelBtn = $('#dmCancelBtn');
+  var dmPayBtn = $('#dmPayBtn'), dmPayStatus = $('#dmPayStatus'), dmCancelBtn = $('#dmCancelBtn'), dmResult = $('#dmResult');
   var dmCurAmt = 0, dmPoll = null, dmKeepOrder = false;
   function dmStopPoll() { if (dmPoll) { clearInterval(dmPoll); dmPoll = null; } }
+  function dmFmtTime(dt) {
+    return dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' +
+      dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':');
+  }
+  function dmReceipt(state, d) {
+    if (!dmResult) return;
+    var paid = state === 'paid', expired = state === 'expired';
+    var jamExp = new Date(d.expires_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    dmResult.className = 'dm-result ' + state;
+    dmResult.innerHTML =
+      '<div class="rc-dash"></div>' +
+      '<div class="rc-ico">' + (paid ? '\u2713' : expired ? '\u2715' : '\u25f7') + '</div>' +
+      '<h3>' + (paid ? 'Pembayaran Berhasil' : expired ? 'Tagihan Kedaluwarsa' : 'Menunggu Pembayaran') + '</h3>' +
+      '<p class="rc-time">' + dmFmtTime(new Date()) + '</p>' +
+      '<div class="rc-amt">IDR ' + d.amount_total.toLocaleString('id-ID') + '.00</div>' +
+      '<div class="rc-rows">' +
+      '<div class="rc-row"><span>Nama Penerima</span><b>Aaby Digital Payment</b></div>' +
+      '<div class="rc-row"><span>Metode</span><b>QRIS DANA</b></div>' +
+      '<div class="rc-row"><span>Nominal</span><b>' + fmtRp(d.amount_base) + '</b></div>' +
+      '<div class="rc-row"><span>Kode Unik</span><b>' + d.unique_code + '</b></div>' +
+      '<div class="rc-row"><span>Status</span><b>' + (paid ? 'Lunas' : expired ? 'Kedaluwarsa' : 'Tertunda, berlaku sampai ' + jamExp) + '</b></div>' +
+      '</div>' +
+      '<button type="button" class="rc-close" id="dmResultClose">Tutup</button>' +
+      (paid || expired ? '<br><button type="button" class="rc-new" id="dmResultNew">Buat pembayaran baru</button>' : '');
+    dmResult.hidden = false;
+    var qbox = $('.dm-qris'), list = $('.dm-list');
+    if (paid || expired) { if (qbox) qbox.style.display = 'none'; if (list) list.style.display = 'none'; }
+    else { if (qbox) qbox.style.display = ''; if (list) list.style.display = ''; }
+    $('#dmResultClose').addEventListener('click', closeDonate);
+    var nb = $('#dmResultNew');
+    if (nb) nb.addEventListener('click', function () {
+      try { localStorage.removeItem('dmOrder'); } catch (e) {}
+      dmHideReceipt();
+      setQrisAmt(dmCurAmt);
+    });
+  }
+  function dmHideReceipt() {
+    if (dmResult) { dmResult.hidden = true; dmResult.innerHTML = ''; }
+    var qbox = $('.dm-qris'), list = $('.dm-list');
+    if (qbox) qbox.style.display = '';
+    if (list) list.style.display = '';
+  }
   function qrisCrc16(str) {
     var crc = 0xFFFF;
     for (var i = 0; i < str.length; i++) {
@@ -316,6 +362,7 @@
       dmStopPoll();
       try { localStorage.removeItem('dmOrder'); } catch (e) {}
       if (dmCancelBtn) dmCancelBtn.hidden = true;
+      dmHideReceipt();
       if (dmPayStatus) { dmPayStatus.textContent = ''; dmPayStatus.className = 'dm-pay-status'; }
       if (dmPayBtn) { dmPayBtn.disabled = false; dmPayBtn.textContent = 'Bayar & cek otomatis'; }
     }
@@ -368,6 +415,7 @@
     dmPayStatus.className = 'dm-pay-status';
     dmPayStatus.textContent = 'Menunggu pembayaran, berlaku sampai ' + jam + '...';
     if (dmCancelBtn) { dmCancelBtn.hidden = false; dmCancelBtn.dataset.oid = d.id; }
+    dmReceipt('pending', d);
     function cek() {
       fetch('/api/qris?id=' + encodeURIComponent(d.id)).then(function (r) { return r.json(); })
       .then(function (st) {
@@ -378,17 +426,20 @@
           dmPayBtn.textContent = 'Sudah lunas \u2713';
           if (dmCancelBtn) dmCancelBtn.hidden = true;
           if (dmNote) dmNote.textContent = 'Pembayaran selesai, QR ini sudah tidak perlu di-scan lagi';
+          dmReceipt('paid', d);
         } else if (st.status === 'expired') {
           dmStopPoll();
           dmPayStatus.textContent = 'Tagihannya kedaluwarsa, buat QR baru ya';
           dmPayBtn.disabled = false;
           dmPayBtn.textContent = 'Buat QR baru';
           if (dmCancelBtn) dmCancelBtn.hidden = true;
+          dmReceipt('expired', d);
         }
       }).catch(function () {});
     }
     dmStopPoll(); cek(); dmPoll = setInterval(cek, 3000);
   }
+  window.dmShowOrderRef = dmShowOrder;
   try {
     var dmSaved = JSON.parse(localStorage.getItem('dmOrder') || 'null');
     if (dmSaved && dmSaved.id && Date.parse(dmSaved.expires_at) + 86400000 > Date.now()) dmShowOrder(dmSaved);
