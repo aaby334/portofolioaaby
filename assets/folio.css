@@ -929,3 +929,10 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
   .co-place{min-width:200px;height:54px}
   .co-qr img{width:280px}
 }
+
+.co-buyer{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.co-buyer label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:13px;color:var(--mute)}
+.co-buyer input{height:48px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--ink) 3%,var(--paper));color:var(--ink);padding:0 14px;font:inherit}
+.co-buyer input:focus{outline:2px solid var(--accent);outline-offset:1px}
+@media(max-width:759px){.co-buyer{grid-template-columns:1fr}}
+.co-dl{display:inline-grid;place-items:center;text-decoration:none;margin:6px 0 12px}

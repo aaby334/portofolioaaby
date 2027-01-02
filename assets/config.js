@@ -13,7 +13,8 @@ window.APPWRITE_CONFIG = {
     reviews: "reviews",
     reviewsInbox: "reviews_inbox",
     messages: "messages",
-    settings: "settings"
+    settings: "settings",
+    workDelivery: "work_delivery"
   },
   bucketId: "6b30734d00257738934c"
 };

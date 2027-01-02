@@ -81,6 +81,9 @@ async function createOrder(req, res) {
     return res.status(400).json({ error: 'nominal 0 sampai 10.000.000' });
   }
   const note = String((req.body && req.body.note) || '').slice(0, 120);
+  const buyer_wa = String((req.body && req.body.wa) || '').replace(/[^\d+]/g, '').slice(0, 32);
+  const buyer_email = String((req.body && req.body.email) || '').slice(0, 160);
+  const work_key = String((req.body && req.body.work) || '').slice(0, 160);
   const pending = await aw('GET', ROWS + pendingQuery());
   const now = Date.now();
   const used = new Set(
@@ -102,7 +105,7 @@ async function createOrder(req, res) {
     rowId: id,
     data: {
       amount_base: amount, unique_code: code, amount_total: total,
-      note, status: 'pending', expires_at: expires,
+      note, status: 'pending', expires_at: expires, buyer_wa, buyer_email, work_key,
     },
   });
   return res.status(200).json({ id, amount_base: amount, unique_code: code, amount_total: total, expires_at: expires });
@@ -116,7 +119,16 @@ async function orderStatus(req, res) {
   catch (e) { return res.status(404).json({ error: 'tagihan tidak ditemukan' }); }
   let status = row.status;
   if (status === 'pending' && Date.parse(row.expires_at) < Date.now()) status = 'expired';
-  return res.status(200).json({ id, status, amount_total: row.amount_total, expires_at: row.expires_at });
+  let delivery_link = null;
+  if (status === 'paid' && row.work_key) {
+    try {
+      const q = [{ method: 'equal', attribute: 'work_key', values: [row.work_key] }, { method: 'limit', values: [1] }];
+      const found = await aw('GET', `${AW}/tablesdb/${DB}/tables/work_delivery/rows?` +
+        q.map((x) => 'queries[]=' + encodeURIComponent(JSON.stringify(x))).join('&'));
+      if (found.rows && found.rows[0]) delivery_link = found.rows[0].link;
+    } catch (e) { /* link opsional */ }
+  }
+  return res.status(200).json({ id, status, amount_total: row.amount_total, expires_at: row.expires_at, delivery_link });
 }
 
 async function notify(req, res) {

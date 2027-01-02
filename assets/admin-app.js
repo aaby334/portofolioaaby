@@ -6,7 +6,7 @@
   var A = window.FolioAppwrite;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var state = { works: [], projects: [], reviews: [], messages: [], settings: [], seedMode: false };
+  var state = { works: [], delivery: [], projects: [], reviews: [], messages: [], settings: [], seedMode: false };
   var editingWorkId = null;
   var curCat = "*", curQ = "";
   document.body.classList.add("has-js");
@@ -606,13 +606,14 @@
       safe(A.list("works", q)), safe(A.list("projects", q)),
       safe(A.list("reviews", ["limit(200)"])), safe(A.list("messages", ["limit(200)"])),
       safe(A.list("reviewsInbox", ["limit(200)"])),
-      safe(A.list("settings", ["limit(200)"]))
+      safe(A.list("settings", ["limit(200)"])), safe(A.list("workDelivery", ["limit(200)"]))
     ]).then(function (r) {
       var names = ["Karya", "Project", "Ulasan", "Pesan", "Ulasan masuk", "Pengaturan"];
       var failed = names.filter(function (n, i) { return r[i] === null; });
       state.seedMode = false;
       state.works = r[0] || []; state.projects = r[1] || []; state.reviews = r[2] || [];
       state.messages = r[3] || []; state.settings = r[5] || [];
+      state.delivery = r[6] || [];
       (r[4] || []).forEach(function (x) { x._inbox = true; x.approved = false; });
       state.reviews = (r[4] || []).concat(state.reviews);
       renderAll();
@@ -712,6 +713,9 @@
     $("#e_desc").value = w.description || "";
     $("#e_sort").value = w.sort == null ? 0 : w.sort;
     $("#e_price").value = w.price == null ? "" : w.price;
+    var dk = String(w.legacy_id != null ? w.legacy_id : w.title);
+    var drow = (state.delivery || []).filter(function (x) { return x.work_key === dk; })[0];
+    $("#e_delivery").value = drow ? drow.link : "";
     $("#e_cc").value = hex(w.cover_color, "#e9e5db");
     $("#e_sc").value = hex(w.spine_color, "#cfc9bb");
     $("#e_pc").value = hex(w.paper_color, "#fbf8f1");
@@ -734,7 +738,15 @@
     var msg = $("#editMsg"); msg.textContent = "Menyimpan…";
     maybeUpload(form.querySelector("[name=imageFile]")).then(function (img) {
       if (img) data.image = img;
-      return A.update("works", editingWorkId, data);
+      var dlink = String(form.querySelector("[name=delivery_link]").value || "").trim();
+      return A.update("works", editingWorkId, data).then(function () {
+        var w = state.works.filter(function (x) { return docId(x) === editingWorkId; })[0] || {};
+        var dk = String(w.legacy_id != null ? w.legacy_id : (data.title || w.title || ""));
+        var drow = (state.delivery || []).filter(function (x) { return x.work_key === dk; })[0];
+        if (dlink && drow) return A.update("workDelivery", docId(drow), { link: dlink });
+        if (dlink) return A.create("workDelivery", { work_key: dk, link: dlink });
+        if (!dlink && drow) return A.remove("workDelivery", docId(drow));
+      });
     }).then(function () {
       msg.textContent = ""; editDlg.close(); toast("Karya tersimpan.");
       return loadAppwrite();

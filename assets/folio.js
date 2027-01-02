@@ -1766,6 +1766,11 @@
       '<strong>' + fmtRp(coState.unit) + '</strong></div>' +
       '<div class="co-qty"><button type="button" id="coMinus" aria-label="Kurangi">&minus;</button>' +
       '<span>' + coState.qty + '</span><button type="button" id="coPlus" aria-label="Tambah">+</button></div></div>' +
+      '<h4 class="co-sub">Data pembeli</h4>' +
+      '<div class="co-buyer">' +
+      '<label><span>Nomor WhatsApp</span><input id="coWa" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" value="' + coEsc(coState.wa || '') + '"></label>' +
+      '<label><span>Email</span><input id="coEmail" type="email" autocomplete="email" placeholder="nama@email.com" value="' + coEsc(coState.email || '') + '"></label>' +
+      '</div>' +
       '<h4 class="co-sub">Order confirmation</h4>' +
       '<div class="co-methods">' + methods.map(function (m, i) {
         return '<button type="button" class="co-method' + (coState.method === i ? ' on' : '') + '" data-m="' + i + '">' +
@@ -1782,6 +1787,8 @@
     $$('.co-method', coModal).forEach(function (b) {
       b.addEventListener('click', function () { coState.method = +b.dataset.m; coRender(); });
     });
+    $('#coWa').addEventListener('input', function () { coState.wa = this.value; });
+    $('#coEmail').addEventListener('input', function () { coState.email = this.value; });
     $('#coPlace').addEventListener('click', coPlace);
   }
   function coClose() {
@@ -1807,6 +1814,9 @@
   }
   function coPlace() {
     var area = $('#coPayArea'), btn = $('#coPlace'), m = coMethods()[coState.method];
+    var waDigits = String(coState.wa || '').replace(/\D/g, '');
+    if (waDigits.length < 9) { area.innerHTML = '<p class="co-status">Isi nomor WhatsApp yang benar dulu ya.</p>'; $('#coWa').focus(); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(coState.email || '').trim())) { area.innerHTML = '<p class="co-status">Isi email yang benar dulu ya.</p>'; $('#coEmail').focus(); return; }
     btn.disabled = true;
     if (coState.method !== 0) {
       area.innerHTML = '<div class="co-dest"><small>Tujuan pembayaran ' + coEsc(m.name) + '</small>' +
@@ -1822,7 +1832,7 @@
     }
     area.innerHTML = '<p class="co-status">Membuat tagihan QRIS...</p>';
     fetch('/api/qris', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amount: coTotal(), note: coState.title + ' x' + coState.qty }) })
+      body: JSON.stringify({ amount: coTotal(), note: coState.title + ' x' + coState.qty, wa: coState.wa, email: coState.email, work: coState.workKey }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d.id) throw new Error(d.error || 'gagal');
@@ -1841,6 +1851,7 @@
               if (coPoll) { clearInterval(coPoll); coPoll = null; }
               area.innerHTML = '<div class="co-done"><div class="rc-ico">&#10003;</div>' +
                 '<h4>Pembayaran Berhasil</h4><p>' + fmtRp(d.amount_total) + ' diterima, makasih!</p>' +
+                (st.delivery_link ? '<p>File/link pesananmu:</p><a class="co-place co-dl" href="' + coEsc(st.delivery_link) + '" target="_blank" rel="noopener">Buka / unduh file</a>' : '') +
                 '<p class="co-status" id="coWaCount">Membuka WhatsApp dalam 15 detik...</p>' +
                 '<button type="button" class="co-place" id="coWaNow">Kirim bukti ke WhatsApp sekarang</button>' +
                 '<button type="button" class="co-cancel" id="coDoneClose">Tutup</button></div>';
@@ -1848,7 +1859,9 @@
               function buka() {
                 if (window.dmWaTimer) { clearInterval(window.dmWaTimer); window.dmWaTimer = null; }
                 coWa('Halo kak, pembayaran saya berhasil.\nOrder: "' + coState.title + '" (' + coState.cat + ') x' + coState.qty +
-                  '\nNominal: ' + fmtRp(d.amount_total) + ' (termasuk kode unik ' + d.unique_code + ')\nMetode: QRIS\nDetail order saya: ');
+                  '\nNominal: ' + fmtRp(d.amount_total) + ' (termasuk kode unik ' + d.unique_code + ')\nMetode: QRIS' +
+                  '\nWA saya: ' + coState.wa + '\nEmail saya: ' + coState.email +
+                  (st.delivery_link ? '\nLink file saya: ' + st.delivery_link : '') + '\nDetail order saya: ');
               }
               $('#coWaNow').addEventListener('click', buka);
               $('#coDoneClose').addEventListener('click', coClose);
@@ -1883,7 +1896,7 @@
       unit = mm ? parseInt(mm[1].replace(/\./g, ''), 10) : 0;
     }
     coState = { title: card.dataset.title || 'Karya', cat: card.dataset.cat || '',
-      img: card.dataset.img || '', unit: unit, qty: 1, method: 0 };
+      img: card.dataset.img || '', unit: unit, qty: 1, method: 0, wa: '', email: '', workKey: card.dataset.id || card.dataset.title || '' };
     coModal = D.createElement('div');
     coModal.className = 'co-modal';
     D.body.appendChild(coModal);
