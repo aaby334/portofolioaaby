@@ -148,6 +148,34 @@ async function notify(req, res) {
   await aw('PATCH', ROWS + '/' + row.$id, {
     data: { status: 'paid', paid_at: new Date(now).toISOString(), notif_text: text.slice(0, 500) },
   });
+  // kirim link file ke email pembeli via Brevo (bila env terpasang)
+  if (process.env.BREVO_API_KEY && row.buyer_email) {
+    try {
+      let link = null;
+      if (row.work_key) {
+        const q = [{ method: 'equal', attribute: 'work_key', values: [row.work_key] }, { method: 'limit', values: [1] }];
+        const found = await aw('GET', `${AW}/tablesdb/${DB}/tables/work_delivery/rows?` +
+          q.map((x) => 'queries[]=' + encodeURIComponent(JSON.stringify(x))).join('&'));
+        if (found.rows && found.rows[0]) link = found.rows[0].link;
+      }
+      const rp = 'Rp' + Number(row.amount_total).toLocaleString('id-ID');
+      await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'api-key': process.env.BREVO_API_KEY },
+        body: JSON.stringify({
+          sender: { name: 'Aaby Graphic Design', email: process.env.BREVO_SENDER || 'albimjesti.id@gmail.com' },
+          to: [{ email: row.buyer_email }],
+          subject: 'Pembayaran berhasil - ' + (row.note || 'pesanan kamu'),
+          htmlContent: '<div style="font-family:Arial,sans-serif;color:#141414">' +
+            '<h2>Pembayaran Berhasil</h2>' +
+            '<p>Makasih! Pembayaran ' + rp + ' untuk <b>' + String(row.note || 'pesanan kamu').replace(/</g, '') + '</b> sudah kami terima.</p>' +
+            (link ? '<p>File/link pesanan kamu:</p><p><a href="' + link + '" style="background:#141414;color:#f4f1ea;padding:12px 22px;border-radius:99px;text-decoration:none;font-weight:bold">Buka / unduh file</a></p><p>' + link + '</p>'
+                  : '<p>Detail ordernya lanjut di WhatsApp ya.</p>') +
+            '<p>- Aaby Graphic Design</p></div>',
+        }),
+      });
+    } catch (e) { /* email gagal tidak menggagalkan pembayaran */ }
+  }
   return res.status(200).json({ ok: true, matched: row.$id });
 }
 
