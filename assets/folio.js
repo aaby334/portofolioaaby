@@ -1879,7 +1879,7 @@
             if (st.status === 'paid') {
               if (coPoll) { clearInterval(coPoll); coPoll = null; }
               if (window.coCountTimer) { clearInterval(window.coCountTimer); window.coCountTimer = null; }
-              try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){var ctx=new AC();[[523,0],[659,.12],[784,.24],[1046,.36]].forEach(function(n,i){var f=n[0];{var o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,ctx.currentTime+n[1]);g.gain.exponentialRampToValueAtTime(.25,ctx.currentTime+n[1]+.03);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+n[1]+.45);o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+n[1]);o.stop(ctx.currentTime+n[1]+.5);});}}catch(e){}
+              try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){var ctx=new AC();[[523,0],[659,.12],[784,.24],[1046,.36]].forEach(function(n){var o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=n[0];g.gain.setValueAtTime(.0001,ctx.currentTime+n[1]);g.gain.exponentialRampToValueAtTime(.25,ctx.currentTime+n[1]+.03);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+n[1]+.55);o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+n[1]);o.stop(ctx.currentTime+n[1]+.6);});}}catch(e){}
               /* tampilan sukses terpisah dari menu checkout */
               coModal.innerHTML = '<div class="co-card co-success" role="dialog" aria-modal="true" aria-label="Pembayaran Berhasil">' +
                 '<div class="co-done"><div class="rc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg></div>' +
