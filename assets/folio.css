@@ -992,3 +992,22 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 @keyframes coSpin{to{transform:rotate(360deg)}}
 .co-proc b{font-size:26px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1}
 .co-proc span{font-size:13px;color:var(--mute)}
+
+@media(max-width:640px){
+.co-pay{padding:14px 16px 16px}
+.co-pay .co-head h3{font-size:18px}
+.co-proc{margin:4px 0 0}
+.co-proc-clock{width:44px;height:44px}
+.co-proc b{font-size:20px}
+.co-proc span{font-size:11px}
+.co-pay .co-status{font-size:13px;margin-top:4px}
+.co-receipt{display:grid;grid-template-columns:1fr 1fr;column-gap:18px;margin:8px 0;padding:0 12px}
+.co-row{flex-direction:column;gap:0;padding:6px 0;font-size:12px}
+.co-row b{text-align:left;font-size:13px}
+.co-qr img{width:min(165px,48vw)}
+.co-qr p{font-size:12px;margin:6px 0}
+.co-dest{padding:10px 12px}
+.co-dest b{font-size:20px}
+.co-dest p{font-size:12px}
+.co-pay .co-cancel{padding:11px;margin-top:8px}
+}
