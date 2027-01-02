@@ -436,7 +436,9 @@
       ["donate_qris", "Gambar QRIS (JPG/PNG/WEBP, maks 4 MB)", "upload"],
       ["donate_title", "Judul tombol donasi (mis. Traktir kopi)"],
       ["donate_subtitle", "Keterangan singkat tombol donasi"],
-      ["donate_methods", "Metode pembayaran (tampil di modal QRIS)", "methods"]], "donateSection"]
+      ["donate_methods", "Metode pembayaran donasi (tampil di modal QRIS donasi)", "methods"]], "donateSection"],
+    ["Metode Pembayaran Pesanan", [
+      ["order_methods", "Metode pembayaran pesanan (tampil di checkout karya, selain QRIS otomatis)", "methods"]], "orderSection"]
   ];
   /* grup upload pengaturan seperti panel lama PHP: file naik ke bucket
      Appwrite, settings menyimpan "appwrite:<fileId>" (banner + ekstensi
@@ -527,8 +529,8 @@
               '<input class="dm-note" placeholder="Catatan (mis. nama pemilik)" value="' + esc(dm.note || "") + '">' +
               '<button type="button" class="btn sm danger" data-del-method>Hapus</button></div>';
           }).join("");
-          return '<div class="fld"><span>' + esc(label) + '</span><div id="methodRows">' + rows + "</div>" +
-            '<button type="button" class="btn sm" id="addMethod">+ Tambah metode pembayaran</button></div>';
+          return '<div class="fld"><span>' + esc(label) + '</span><div class="method-rows" data-methods-key="' + esc(k) + '">' + rows + "</div>" +
+            '<button type="button" class="btn sm add-method" data-methods-key="' + esc(k) + '">+ Tambah metode pembayaran</button></div>';
         }
         var long = kind === "area" || String(v).length > 80;
         return '<label class="fld"><span>' + esc(label) + "</span>" +
@@ -562,8 +564,8 @@
     if (acc) document.documentElement.style.setProperty("--accent", acc);
   }
   $("#settingsFields").addEventListener("click", function (ev) {
-    if (ev.target.id === "addMethod") {
-      var wrap = $("#methodRows");
+    if (ev.target.classList.contains("add-method")) {
+      var wrap = document.querySelector('.method-rows[data-methods-key="' + ev.target.dataset.methodsKey + '"]');
       var div = document.createElement("div");
       div.className = "method-row";
       div.innerHTML = '<input class="dm-name" placeholder="Nama (mis. DANA)">' +
@@ -813,15 +815,17 @@
       if (m[k] && m[k].$id) { if (m[k].v !== v) jobs.push(A.update("settings", m[k].$id, { v: v })); }
       else if (v) jobs.push(A.create("settings", { k: k, v: v }));
     });
-    var methodRows = $$("#methodRows .method-row").map(function (r) {
-      return { name: r.querySelector(".dm-name").value.trim(),
-               value: r.querySelector(".dm-value").value.trim(),
-               note: r.querySelector(".dm-note").value.trim() };
-    }).filter(function (dm) { return dm.name || dm.value; });
-    var methodsJson = JSON.stringify(methodRows);
-    if (m.donate_methods && m.donate_methods.$id) {
-      if (m.donate_methods.v !== methodsJson) jobs.push(A.update("settings", m.donate_methods.$id, { v: methodsJson }));
-    } else if (methodRows.length) jobs.push(A.create("settings", { k: "donate_methods", v: methodsJson }));
+    ["donate_methods", "order_methods"].forEach(function (key) {
+      var rows = $$('.method-rows[data-methods-key="' + key + '"] .method-row').map(function (r) {
+        return { name: r.querySelector(".dm-name").value.trim(),
+                 value: r.querySelector(".dm-value").value.trim(),
+                 note: r.querySelector(".dm-note").value.trim() };
+      }).filter(function (dm) { return dm.name || dm.value; });
+      var json = JSON.stringify(rows);
+      if (m[key] && m[key].$id) {
+        if (m[key].v !== json) jobs.push(A.update("settings", m[key].$id, { v: json }));
+      } else if (rows.length) jobs.push(A.create("settings", { k: key, v: json }));
+    });
     var msg = $("#settingsMsg"); msg.textContent = "Menyimpan…";
     /* upload pengaturan: satu per satu agar pesan gagalnya jelas */
     var chain = Promise.resolve();

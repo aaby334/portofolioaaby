@@ -237,6 +237,11 @@
         });
       }
     }
+    if (has("order_methods")) {
+      var om = [];
+      try { om = JSON.parse(m.order_methods || "[]"); } catch (e) { om = []; }
+      if (window.FOLIO) window.FOLIO.orderMethods = Array.isArray(om) ? om : [];
+    }
 
     /* musik latar: pemutar dibuat runtime karena hasil build tanpa musik */
     var mu = url(m.music_url);

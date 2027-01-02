@@ -1749,7 +1749,7 @@
   function coEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function coMethods() {
     var list = [{ name: 'QRIS', value: '', note: 'Scan, nominal otomatis terkunci' }];
-    var ms = (window.FOLIO && Array.isArray(window.FOLIO.methods)) ? window.FOLIO.methods : [];
+    var ms = (window.FOLIO && Array.isArray(window.FOLIO.orderMethods) && window.FOLIO.orderMethods.length) ? window.FOLIO.orderMethods : ((window.FOLIO && Array.isArray(window.FOLIO.methods)) ? window.FOLIO.methods : []);
     ms.forEach(function (m) { if (m && m.name) list.push(m); });
     if (list.length === 1) list.push({ name: 'DANA', value: '085789505165', note: 'Albim Jesti' });
     return list;
