@@ -64,6 +64,8 @@
     var svc = {};
     normalServices.forEach(function (r) { if (r[0]) svc[String(r[0]).toLowerCase()] = r; });
     $$("[data-service]").forEach(function (el) {
+      var card = el.closest ? el.closest(".gp-card") : null;
+      if (card && card.dataset.price) return; /* harga per karya dari admin menang */
       var r = svc[String(el.getAttribute("data-service") || "").toLowerCase()];
       if (!r) return;
       var pr = el.querySelector(".pl-price");
