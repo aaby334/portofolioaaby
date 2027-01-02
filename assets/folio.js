@@ -281,6 +281,70 @@
   if (openDonateBtn) openDonateBtn.addEventListener('click', openDonate);
   if (dmClose) dmClose.addEventListener('click', closeDonate);
   if (donateModal) donateModal.addEventListener('click', function (e) { if (e.target === donateModal) closeDonate(); });
+  /* QRIS nominal: payload statis DANA dibuat dinamis (tag 54 + CRC16 ulang),
+     jadi nominal terkunci pas di-scan. Cek manual tetap di DANA admin. */
+  var QRIS_BASE = '00020101021126570011ID.DANA.WWW011893600915303621554902090362155490303UMI51440014ID.CO.QRIS.WWW0215ID10266205695520303UMI5204899953033605802ID5925Aaby Digital Payment, Ser6009Banyuasin61053096763046F96';
+  var dmAmt = $('#dmAmt'), dmNote = $('#dmAmtNote'), dmImg = $('#dmQrisImg'), dmDl = $('#dmQrisDl'), dmStaticSrc = '';
+  function qrisCrc16(str) {
+    var crc = 0xFFFF;
+    for (var i = 0; i < str.length; i++) {
+      crc ^= str.charCodeAt(i) << 8;
+      for (var j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+    }
+    return ('000' + crc.toString(16).toUpperCase()).slice(-4);
+  }
+  function qrisDyn(amount) {
+    var i = 0, out = '';
+    while (i < QRIS_BASE.length) {
+      var tag = QRIS_BASE.substr(i, 2), len = parseInt(QRIS_BASE.substr(i + 2, 2), 10);
+      var val = QRIS_BASE.substr(i + 4, len); i += 4 + len;
+      if (tag === '63') continue;
+      if (tag === '01') val = '12';
+      out += tag + ('0' + val.length).slice(-2) + val;
+      if (tag === '53') { var a = String(amount); out += '54' + ('0' + a.length).slice(-2) + a; }
+    }
+    out += '6304';
+    return out + qrisCrc16(out);
+  }
+  function fmtRp(n) { return 'Rp' + n.toLocaleString('id-ID'); }
+  function setQrisAmt(n) {
+    $$('.dm-chip').forEach(function (c) { c.classList.toggle('on', parseInt(c.dataset.amt, 10) === n); });
+    if (!dmImg || !dmNote) return;
+    if (!dmStaticSrc) dmStaticSrc = dmImg.src;
+    if (!n) {
+      dmImg.src = dmStaticSrc;
+      if (dmDl) { dmDl.href = dmStaticSrc; dmDl.download = 'QRIS-AabyGraphicDesigner.jpg'; }
+      dmNote.textContent = 'Nominal bebas, ketik di aplikasi pembayar';
+      return;
+    }
+    try {
+      var qr = qrcode(0, 'M'); qr.addData(qrisDyn(n)); qr.make();
+      var count = qr.getModuleCount(), scale = 10, quiet = 4, size = (count + quiet * 2) * scale;
+      var cv = D.createElement('canvas'); cv.width = size; cv.height = size;
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size); ctx.fillStyle = '#000';
+      for (var r = 0; r < count; r++) for (var c = 0; c < count; c++)
+        if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+      var url = cv.toDataURL('image/png');
+      dmImg.src = url;
+      if (dmDl) { dmDl.href = url; dmDl.download = 'QRIS-Aaby-' + n + '.png'; }
+      dmNote.textContent = 'Nominal ' + fmtRp(n) + ' \u2014 scan pakai aplikasi pembayaran apa pun';
+    } catch (e) { dmNote.textContent = 'Nominalnya kebesaran, coba nominal lain'; }
+  }
+  $$('.dm-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var n = parseInt(chip.dataset.amt, 10);
+      if (dmAmt) dmAmt.value = n.toLocaleString('id-ID');
+      setQrisAmt(n);
+    });
+  });
+  if (dmAmt) dmAmt.addEventListener('input', function () {
+    var digits = dmAmt.value.replace(/\D/g, '').slice(0, 8);
+    var n = digits ? parseInt(digits, 10) : 0;
+    if (n > 10000000) n = 10000000;
+    dmAmt.value = n ? n.toLocaleString('id-ID') : '';
+    setQrisAmt(n);
+  });
   $$('.js-copy').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var val = btn.dataset.copy || '';

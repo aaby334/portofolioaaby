@@ -178,8 +178,8 @@ banner = basename(S("contact_banner"))
 has_banner = bool(banner) and (SRC / "uploads" / banner).exists()
 banner_video = has_banner and banner.rsplit(".", 1)[-1].lower() in ("mp4", "webm")
 qris = basename(S("donate_qris")); has_qris = bool(qris) and (SRC / "uploads" / qris).exists()
-donate_title = S("donate_title", "Traktir kopi").strip() or "Traktir kopi"
-donate_sub = S("donate_subtitle", "Dukung admin dengan nominal berapa pun").strip() or "Dukung admin dengan nominal berapa pun"
+donate_title = S("donate_title", "Bayar atau donasi via QRIS").strip() or "Bayar atau donasi via QRIS"
+donate_sub = S("donate_subtitle", "Pilih nominal atau ketik sendiri, lalu scan QRIS-nya. Sesudah bayar, kirim buktinya ke WhatsApp ya.").strip() or "Pilih nominal atau ketik sendiri, lalu scan QRIS-nya. Sesudah bayar, kirim buktinya ke WhatsApp ya."
 try: donate_methods = json.loads(S("donate_methods", "[]"))
 except Exception: donate_methods = []
 made_by = "@" + handle if handle else owner
@@ -598,8 +598,8 @@ simple = {
 }
 for k, v in simple.items(): tpl = tpl.replace(k, v)
 for name in icons: tpl = tpl.replace(f"<?= ic('{name}') ?>", ic(name))
-tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20261227z2")
-tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20261227z2")
+tpl = tpl.replace("assets/folio.css?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.css') ?>", "assets/folio.css?v=20270102a")
+tpl = tpl.replace("assets/folio.js?v=<?= (int)@filemtime(__DIR__ . '/assets/folio.js') ?>", "assets/folio.js?v=20270102a")
 FOLIO["wa"] = wa
 FOLIO["services"] = [list(r) for r in parse_services()]
 FOLIO["promo"] = PROMO
@@ -607,9 +607,9 @@ folio_json = json.dumps(FOLIO, ensure_ascii=False).replace("<", "\\u003c")
 tpl = re.sub(r"<\?= json_encode\(\$FOLIO.*?\?>", lambda m: folio_json, tpl, flags=re.S)
 tpl = tpl.replace("<?= json_encode(ic('play'), JSON_HEX_TAG) ?>", json.dumps(ic("play")))
 tpl = tpl.replace("<?= json_encode(ic('pause'), JSON_HEX_TAG) ?>", json.dumps(ic("pause")))
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227z2"></script>',
+tpl = tpl.replace('<script src="assets/folio.js?v=20270102a"></script>',
                   '<script src="assets/config.js"></script>\n<script src="assets/appwrite.js"></script>\n'
-                  '<script src="assets/folio.js?v=20261227z2"></script>')
+                  '<script src="assets/folio.js?v=20270102a"></script>')
 tpl = tpl.replace('href="admin/"', 'href="admin.html"')
 tpl = tpl.replace("<?php endif; ?>", "")
 
@@ -643,9 +643,9 @@ if banner:
 if qris:
     tpl = tpl.replace(f'<img src="uploads/{e(qris)}"',
                       f'<img data-setting="donate_qris" src="uploads/{e(qris)}"')
-tpl = tpl.replace('<script src="assets/folio.js?v=20261227z2"></script>',
-                  '<script src="assets/folio.js?v=20261227z2"></script>\n'
-                  '<script src="assets/settings-live.js?v=20261227z2"></script>')
+tpl = tpl.replace('<script src="assets/folio.js?v=20270102a"></script>',
+                  '<script src="assets/folio.js?v=20270102a"></script>\n'
+                  '<script src="assets/settings-live.js?v=20270102a"></script>')
 # Tombol WA melayang dihapus atas permintaan pengguna; order via tombol
 # "Order Sekarang" di lightbox karya.
 leftovers = re.findall(r"<\?.{0,80}", tpl)
