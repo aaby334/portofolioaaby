@@ -1984,27 +1984,45 @@
   }
   var cartModal = null;
   function cartClose() { if (cartModal) { cartModal.remove(); cartModal = null; } }
+  var cartSel = null;
   function cartRender() {
     var items = cartItems();
-    var total = items.reduce(function (a, i) { return a + i.unit; }, 0);
+    if (!cartSel) cartSel = {};
+    items.forEach(function (i) { if (cartSel[i.id] === undefined) cartSel[i.id] = true; });
+    var chosen = items.filter(function (i) { return cartSel[i.id]; });
+    var total = chosen.reduce(function (a, i) { return a + i.unit; }, 0);
+    var allOn = items.length && chosen.length === items.length;
     cartModal.innerHTML =
       '<div class="co-card" role="dialog" aria-modal="true" aria-label="Keranjang Saya">' +
       '<div class="co-head"><button type="button" class="co-back" id="cartClose" aria-label="Kembali">&larr;</button>' +
       '<h3>Keranjang Saya</h3><span></span></div>' +
-      (items.length ? items.map(function (it) {
-        return '<div class="co-item"><img src="' + coEsc(it.img) + '" alt="">' +
+      (items.length ?
+      '<label class="cart-all"><input type="checkbox" id="cartAll"' + (allOn ? ' checked' : '') + '><span>Pilih semua</span><small>' + chosen.length + ' dari ' + items.length + ' barang dipilih</small></label>' +
+      items.map(function (it) {
+        return '<div class="co-item' + (cartSel[it.id] ? '' : ' cart-off') + '">' +
+          '<label class="cart-check" aria-label="Pilih ' + coEsc(it.title) + '"><input type="checkbox" data-sel="' + coEsc(it.id) + '"' + (cartSel[it.id] ? ' checked' : '') + '></label>' +
+          '<img src="' + coEsc(it.img) + '" alt="">' +
           '<div class="co-item-info"><b>' + coEsc(it.title) + '</b><small>' + coEsc(it.cat) + '</small>' +
           '<strong>' + (it.unit === 0 ? 'Gratis' : fmtRp(it.unit)) + '</strong></div>' +
           '<button type="button" class="cart-del" data-del="' + coEsc(it.id) + '" aria-label="Hapus ' + coEsc(it.title) + ' dari keranjang">' +
           '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg></button></div>';
       }).join('') +
       '<div class="co-foot"><div><small>Total price</small><strong>' + (total === 0 ? 'Gratis' : fmtRp(total)) + '</strong></div>' +
-      '<button type="button" class="co-place" id="cartOrder">Order Sekarang</button></div>'
+      '<button type="button" class="co-place" id="cartOrder"' + (chosen.length ? '' : ' disabled') + '>Order Sekarang</button></div>'
       : '<p class="co-status">Keranjangmu masih kosong. Buka sebuah karya lalu masukkan ke keranjang ya.</p>') +
       '</div>';
     $('#cartClose').addEventListener('click', cartClose);
+    var all = $('#cartAll');
+    if (all) all.addEventListener('change', function () {
+      cartItems().forEach(function (i) { cartSel[i.id] = all.checked; });
+      cartRender();
+    });
+    $$('[data-sel]', cartModal).forEach(function (c) {
+      c.addEventListener('change', function () { cartSel[c.dataset.sel] = c.checked; cartRender(); });
+    });
     $$('.cart-del', cartModal).forEach(function (b) {
       b.addEventListener('click', function () {
+        delete cartSel[b.dataset.del];
         cartSave(cartItems().filter(function (i) { return i.id !== b.dataset.del; }));
         toast('Dihapus dari keranjang');
         cartRender();
@@ -2012,7 +2030,7 @@
     });
     var ob = $('#cartOrder');
     if (ob) ob.addEventListener('click', function () {
-      var its = cartItems(); if (!its.length) return;
+      var its = cartItems().filter(function (i) { return cartSel[i.id]; }); if (!its.length) return;
       var tot = its.reduce(function (a, i) { return a + i.unit; }, 0);
       cartClose();
       coState = { title: its.map(function (i) { return i.title; }).join(' + '), cat: 'Keranjang',
