@@ -208,13 +208,30 @@
       } else if (qbox && !m.donate_qris) qbox.style.display = "none";
     }
 
-    /* nomor + nama DANA di modal QRIS */
-    if (has("dana_number") || has("dana_name")) {
-      var dmItem = $(".dm-list .dm-item");
-      if (dmItem) {
-        var dmSpan = dmItem.querySelector(".dm-info span"), dmSmall = dmItem.querySelector(".dm-info small"), dmCopy = dmItem.querySelector(".js-copy");
-        if (has("dana_number") && m.dana_number) { if (dmSpan) dmSpan.textContent = m.dana_number; if (dmCopy) dmCopy.dataset.copy = m.dana_number; }
-        if (has("dana_name") && m.dana_name && dmSmall) dmSmall.textContent = m.dana_name;
+    /* metode pembayaran di modal QRIS: tambah/hapus dari panel admin */
+    if (has("donate_methods")) {
+      var methods = [];
+      try { methods = JSON.parse(m.donate_methods || "[]"); } catch (e) { methods = []; }
+      var dmList = $(".dm-list");
+      var esc = function (x) { var d = document.createElement("div"); d.textContent = String(x == null ? "" : x); return d.innerHTML.replace(/"/g, "&quot;"); };
+      if (dmList && Array.isArray(methods)) {
+        dmList.innerHTML = methods.filter(function (dm) { return dm && (dm.name || dm.value); }).map(function (dm) {
+          var isUrl = /^https?:\/\//i.test(dm.value || "");
+          var shown = isUrl ? String(dm.value).replace(/^https?:\/\//i, "") : (dm.value || "");
+          return '<div class="dm-item"><div class="dm-info"><b>' + esc(dm.name || "Pembayaran") + "</b>" +
+            (dm.value ? "<span>" + esc(shown) + "</span>" : "") +
+            (dm.note ? "<small>" + esc(dm.note) + "</small>" : "") + "</div>" +
+            (isUrl ? '<a class="btn sm" target="_blank" rel="noopener" href="' + esc(dm.value) + '">Buka</a>'
+                   : dm.value ? '<button type="button" class="pill sm js-copy" data-copy="' + esc(dm.value) + '"><span>Salin</span></button>' : "") +
+            "</div>";
+        }).join("");
+        dmList.querySelectorAll(".js-copy").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (navigator.clipboard) navigator.clipboard.writeText(btn.dataset.copy || "");
+            btn.querySelector("span").textContent = "Tersalin";
+            setTimeout(function () { btn.querySelector("span").textContent = "Salin"; }, 1500);
+          });
+        });
       }
     }
 

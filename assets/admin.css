@@ -434,3 +434,7 @@ a.dstat:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--ac
 .pj-acts .btn{width:100%;min-height:42px;padding:0 8px;border-radius:12px}
 .pj-acts .upload-msg{grid-column:1/-1}
 .pj-acts .upload-msg:empty{display:none}
+
+.method-row{display:grid;grid-template-columns:1fr 1.2fr 1fr auto;gap:8px;margin-bottom:8px}
+.method-row input{padding:10px 12px;border:1px solid #ddd6c9;border-radius:12px;background:#f7f3ec;font:inherit;min-width:0}
+@media(max-width:640px){.method-row{grid-template-columns:1fr 1fr}.method-row .dm-note{grid-column:1/2}}
