@@ -281,7 +281,7 @@
           (w.image ? '<img src="' + esc(imgSrc(w.image)) + '" alt="' + esc(w.title) + '" loading="lazy" decoding="async">' : "") +
           '<span class="wsort" title="Urutan">#' + esc(w.sort == null ? 0 : w.sort) + "</span></div>" +
         '<div class="winfo"><b>' + esc(w.title) + "</b><small>" + esc(cat) +
-          (w.price ? " · Rp" + Number(w.price).toLocaleString("id-ID") : " · harga belum diatur") + "</small></div>" +
+          (w.price ? " · Rp" + Number(w.price).toLocaleString("id-ID") + (w.discount ? " diskon " + w.discount + "% jadi Rp" + Math.round(w.price * (100 - w.discount) / 100).toLocaleString("id-ID") : "") : " · harga belum diatur") + "</small></div>" +
         (state.seedMode ? "" :
           '<div class="wacts">' +
             '<button type="button" class="icon-b" data-sort-work="' + esc(docId(w)) + '" data-delta="-1" title="Geser lebih awal (urutan -1)" aria-label="Urutan minus">−</button>' +
@@ -672,6 +672,7 @@
       var v = fd.get(f);
       if (f === "sort") v = parseInt(v, 10) || 0;
       if (f === "price") v = v === "" || v == null ? null : Math.max(0, parseInt(v, 10) || 0);
+      if (f === "discount") v = v === "" || v == null ? null : Math.min(99, Math.max(0, parseInt(v, 10) || 0));
       if (f === "visible") v = !!form.querySelector("[name=visible]").checked;
       data[f] = v;
     });
@@ -699,7 +700,7 @@
     });
   }
   bindAdd("#workForm", "works",
-    ["title", "category", "description", "sort", "price", "cover_color", "spine_color", "paper_color"],
+    ["title", "category", "description", "sort", "price", "discount", "cover_color", "spine_color", "paper_color"],
     "#workMsg", resetWorkPreview);
   bindAdd("#projectForm", "projects",
     ["title", "url", "description", "sort", "visible"], "#projectMsg");
@@ -713,6 +714,7 @@
     $("#e_desc").value = w.description || "";
     $("#e_sort").value = w.sort == null ? 0 : w.sort;
     $("#e_price").value = w.price == null ? "" : w.price;
+    $("#e_discount").value = w.discount == null ? "" : w.discount;
     var dk = String(w.legacy_id != null ? w.legacy_id : w.title);
     var drow = (state.delivery || []).filter(function (x) { return x.work_key === dk; })[0];
     $("#e_delivery").value = drow ? drow.link : "";
@@ -734,7 +736,7 @@
     ev.preventDefault();
     if (state.seedMode || !editingWorkId) return;
     var form = ev.target;
-    var data = formData(form, ["title", "category", "description", "sort", "price", "cover_color", "spine_color", "paper_color"]);
+    var data = formData(form, ["title", "category", "description", "sort", "price", "discount", "cover_color", "spine_color", "paper_color"]);
     var msg = $("#editMsg"); msg.textContent = "Menyimpan…";
     maybeUpload(form.querySelector("[name=imageFile]")).then(function (img) {
       if (img) data.image = img;

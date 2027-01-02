@@ -90,7 +90,8 @@
             <label class="fld" for="w_desc"><span>Deskripsi singkat</span><textarea id="w_desc" name="description" rows="3" placeholder="Cerita singkat di balik karya ini…" maxlength="5000"></textarea></label>
             <div class="row2">
               <label class="fld" for="w_sort"><span>Urutan (kecil tampil duluan)</span><input id="w_sort" name="sort" type="number" value="0"></label>
-              <label class="fld" for="w_price"><span>Harga karya ini (Rp, untuk checkout)</span><input id="w_price" name="price" type="number" min="0" step="500" placeholder="Mis. 21000"></label>
+              <label class="fld" for="w_price"><span>Harga normal karya ini (Rp)</span><input id="w_price" name="price" type="number" min="0" step="500" placeholder="Mis. 35000"></label>
+              <label class="fld" for="w_discount"><span>Diskon karya ini (%)</span><input id="w_discount" name="discount" type="number" min="0" max="99" placeholder="Mis. 40"></label>
               <div class="fld">
                 <span>Warna buku</span>
                 <div class="color-row">
@@ -255,7 +256,8 @@
       <label class="fld" for="e_desc"><span>Deskripsi</span><textarea id="e_desc" name="description" rows="3" maxlength="5000"></textarea></label>
       <div class="row2">
         <label class="fld" for="e_sort"><span>Urutan</span><input id="e_sort" name="sort" type="number" value="0"></label>
-        <label class="fld" for="e_price"><span>Harga karya ini (Rp, untuk checkout)</span><input id="e_price" name="price" type="number" min="0" step="500" placeholder="Mis. 21000"></label>
+        <label class="fld" for="e_price"><span>Harga normal karya ini (Rp)</span><input id="e_price" name="price" type="number" min="0" step="500" placeholder="Mis. 35000"></label>
+        <label class="fld" for="e_discount"><span>Diskon karya ini (%)</span><input id="e_discount" name="discount" type="number" min="0" max="99" placeholder="Mis. 40"></label>
         <div class="fld">
           <span>Warna buku</span>
           <div class="color-picks">
@@ -309,6 +311,6 @@ document.addEventListener("click", function (e) {
 <script src="assets/config.js?v=20261227d"></script>
 <script src="assets/appwrite.js?v=20261227d"></script>
 <script src="assets/media-map.js?v=20261227d"></script>
-<script src="assets/admin-app.js?v=20270102p"></script>
+<script src="assets/admin-app.js?v=20270102q"></script>
 </body>
 </html>

@@ -269,17 +269,22 @@
       var byId = {}, byTitle = {};
       (rows || []).forEach(function (w) {
         if (!w.price) return;
-        if (w.legacy_id != null) byId[String(w.legacy_id)] = w.price;
-        if (w.title) byTitle[String(w.title).toLowerCase()] = w.price;
+        var info = { normal: w.price, discount: w.discount || 0,
+          final: Math.round(w.price * (100 - (w.discount || 0)) / 100) };
+        if (w.legacy_id != null) byId[String(w.legacy_id)] = info;
+        if (w.title) byTitle[String(w.title).toLowerCase()] = info;
       });
       $$(".gp-card").forEach(function (card) {
-        var price = byId[card.dataset.id] || byTitle[String(card.dataset.title || "").toLowerCase()];
-        if (!price) return;
-        card.dataset.price = price;
+        var info = byId[card.dataset.id] || byTitle[String(card.dataset.title || "").toLowerCase()];
+        if (!info) return;
+        card.dataset.price = info.final;
         var promo = card.querySelector(".pl-promo");
-        if (promo) promo.textContent = rp(price);
+        if (promo) promo.textContent = rp(info.final);
         var strike = card.querySelector(".pl-price s");
-        if (strike) strike.style.display = "none";
+        if (strike) {
+          if (info.discount) { strike.textContent = rp(info.normal); strike.style.display = ""; }
+          else strike.style.display = "none";
+        }
       });
     }).catch(function () {});
   }
