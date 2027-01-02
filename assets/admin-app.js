@@ -6,7 +6,7 @@
   var A = window.FolioAppwrite;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var state = { works: [], delivery: [], projects: [], reviews: [], messages: [], settings: [], seedMode: false };
+  var state = { works: [], delivery: [], projects: [], reviews: [], messages: [], orders: [], settings: [], seedMode: false };
   var editingWorkId = null;
   var curCat = "*", curQ = "";
   document.body.classList.add("has-js");
@@ -241,7 +241,7 @@
     if (rb) rb.addEventListener("click", function () { switchSec("reviews"); window.scrollTo(0, 0); });
     $("#worksCnt").textContent = state.works.length;
     $("#projectsCnt").textContent = state.projects.length + " project";
-    $("#messagesCnt").textContent = state.messages.length + " pesan";
+    $("#messagesCnt").textContent = state.orders.length + " orderan";
     var pb = $("#pendingBadge");
     pb.hidden = !pending;
     pb.textContent = pending + " menunggu persetujuan";
@@ -434,19 +434,33 @@
   }
 
   function renderMessages() {
-    if (!state.messages.length) {
-      $("#messagesGrid").innerHTML = '<div class="card empty-state"><p>Belum ada pesan masuk.</p></div>';
+    var grid = $("#messagesGrid"); if (!grid) return;
+    var paid = state.orders.filter(function (o) { return o.status === "paid"; });
+    var pending = state.orders.filter(function (o) { return o.status === "pending"; });
+    var revenue = paid.reduce(function (a, o) { return a + (Number(o.amount_total) || 0); }, 0);
+    function rp(n) { return "Rp" + Number(n || 0).toLocaleString("id-ID"); }
+    var head = '<div class="dash ord-dash">' +
+      '<div class="dstat"><small>Total orderan</small><b>' + state.orders.length + '</b></div>' +
+      '<div class="dstat"><small>Lunas</small><b>' + paid.length + '</b></div>' +
+      '<div class="dstat"><small>Pendapatan lunas</small><b>' + rp(revenue) + '</b></div></div>';
+    if (!state.orders.length) {
+      grid.innerHTML = head + '<div class="card empty-state"><p>Belum ada orderan masuk.</p></div>';
       return;
     }
-    $("#messagesGrid").innerHTML = state.messages.map(function (m) {
+    grid.innerHTML = head + state.orders.map(function (o) {
+      var st = o.status === "paid" ? ["Lunas", "ok"] : o.status === "cancelled" ? ["Dibatalkan", ""] :
+        o.status === "expired" ? ["Kedaluwarsa", ""] : ["Menunggu", "wait"];
+      var wa = String(o.buyer_wa || "").replace(/[^0-9]/g, "");
       return '<article class="card rcard">' +
-        '<div class="rc-top"><div><b>' + esc(m.name) + "</b>" +
-          (m.email ? ' <small class="mc-email">' + esc(m.email) + "</small>" : "") + "</div>" +
-          '<div class="rc-meta">' + (fmtDate(m) ? "<small>" + esc(fmtDate(m)) + "</small>" : "") + "</div></div>" +
-        '<p class="rc-msg">' + esc(m.message).replace(/\n/g, "<br>") + "</p>" +
-        (state.seedMode ? "" :
-          '<div class="rc-acts"><button type="button" class="btn sm d" data-del-message="' + esc(docId(m)) + '">Hapus</button></div>') +
-        "</article>";
+        '<div class="rc-top"><div><b>' + esc(o.note || "Orderan") + '</b></div>' +
+        '<div class="rc-meta"><span class="badge ' + st[1] + '">' + st[0] + '</span>' +
+        (fmtDate(o) ? "<small>" + esc(fmtDate(o)) + "</small>" : "") + "</div></div>" +
+        '<p class="rc-msg"><b>' + (Number(o.amount_total) === 0 ? "Gratis" : rp(o.amount_total)) + '</b>' +
+        (o.unique_code ? ' <small>(kode unik ' + esc(o.unique_code) + ')</small>' : '') + '</p>' +
+        '<p class="mc-email">' +
+        (o.buyer_email ? 'Email: <a href="mailto:' + esc(o.buyer_email) + '">' + esc(o.buyer_email) + '</a>' : 'Email: -') +
+        '<br>No HP/WA: ' + (wa ? '<a href="https://wa.me/' + wa + '" target="_blank" rel="noopener">' + esc(o.buyer_wa) + '</a>' : '-') +
+        '</p></article>';
     }).join("");
   }
 
@@ -668,7 +682,7 @@
     function safe(p) { return p.then(function (r) { return r; }, function () { return null; }); }
     return Promise.all([
       safe(A.list("works", q)), safe(A.list("projects", q)),
-      safe(A.list("reviews", ["limit(200)"])), safe(A.list("messages", ["limit(200)"])),
+      safe(A.list("reviews", ["limit(200)"])), safe(A.list("qrisOrders", ["limit(200)"])),
       safe(A.list("reviewsInbox", ["limit(200)"])),
       safe(A.list("settings", ["limit(200)"])), safe(A.list("workDelivery", ["limit(200)"]))
     ]).then(function (r) {
@@ -676,7 +690,7 @@
       var failed = names.filter(function (n, i) { return r[i] === null; });
       state.seedMode = false;
       state.works = r[0] || []; state.projects = r[1] || []; state.reviews = r[2] || [];
-      state.messages = r[3] || []; state.settings = r[5] || [];
+      state.orders = (r[3] || []).slice().sort(function(a,b){return String(b.$createdAt||"").localeCompare(String(a.$createdAt||""));}); state.settings = r[5] || [];
       state.delivery = r[6] || [];
       (r[4] || []).forEach(function (x) { x._inbox = true; x.approved = false; });
       state.reviews = (r[4] || []).concat(state.reviews);

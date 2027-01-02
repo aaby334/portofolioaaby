@@ -582,3 +582,5 @@ textarea{line-height:1.55}
   body.adm-collapsed .adm-menu-toggle:hover{transform:rotate(180deg) scale(1.1)}
 }
 @media (max-width:899px){.adm-menu-toggle{display:none}}
+.ord-dash{margin-bottom:14px}
+@media(max-width:759px){.ord-dash .dstat b{font-size:19px}}
