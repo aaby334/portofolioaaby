@@ -1836,7 +1836,7 @@
         coModal.innerHTML = '<div class="co-card co-payview" role="dialog" aria-modal="true" aria-label="Pembayaran ' + coEsc(m.name) + '">' +
           '<div class="co-head"><span></span><h3>Pembayaran ' + coEsc(m.name) + '</h3>' +
           '<button type="button" class="co-back" id="coPayClose" aria-label="Tutup">&times;</button></div>' +
-          '<div class="co-timer"><svg class="co-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Selesaikan dalam</span><b id="coCountdown">--:--</b></div>' +
+          '<div class="co-proc"><svg class="co-proc-clock" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="20"/><line class="co-hand-h" x1="24" y1="24" x2="24" y2="14"/><line class="co-hand-m" x1="24" y1="24" x2="31" y2="28"/></svg><b id="coCountdown">--:--</b><span>Selesaikan sebelum waktu habis</span></div>' +
           '<p class="co-status"><span class="co-pending-dot"></span>Menunggu pembayaran</p>' +
           '<div class="co-receipt">' +
           '<div class="co-row"><span>Pesanan</span><b>' + coEsc(coState.title) + ' x' + coState.qty + '</b></div>' +

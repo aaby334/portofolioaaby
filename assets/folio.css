@@ -984,3 +984,11 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .co-done .rc-ico svg path{stroke-dasharray:24;stroke-dashoffset:24;animation:rcDraw .5s .25s ease-out forwards}
 @keyframes rcPop{from{transform:scale(.4);opacity:0}}
 @keyframes rcDraw{to{stroke-dashoffset:0}}
+
+.co-proc{display:flex;flex-direction:column;align-items:center;gap:2px;margin:10px 0 4px;color:var(--accent)}
+.co-proc-clock{width:64px;height:64px}
+.co-proc-clock .co-hand-h{transform-origin:24px 24px;animation:coSpin 12s linear infinite}
+.co-proc-clock .co-hand-m{transform-origin:24px 24px;animation:coSpin 2s linear infinite}
+@keyframes coSpin{to{transform:rotate(360deg)}}
+.co-proc b{font-size:26px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1}
+.co-proc span{font-size:13px;color:var(--mute)}
