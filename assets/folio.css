@@ -1051,3 +1051,11 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 @media (max-width:380px){
   .skills-grid{grid-template-columns:1fr}
 }
+
+/* About: tanpa kanvas stempel, ID memanjang sejajar akhir Skills (Windows) */
+@media (min-width:760px){
+  .about-desk{display:none!important}
+  .stage-id{flex:1;height:auto;min-height:730px}
+  #lanyard{--L:330px;--cw:252px;--ch:492px;top:-196px}
+  .hint-id{bottom:0}
+}
