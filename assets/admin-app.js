@@ -256,6 +256,9 @@
   }
   function filterWorks() {
     var shown = 0;
+    $$("#worksGrid .folder-head").forEach(function (h) {
+      h.hidden = !(curCat === "*" || h.dataset.cat === curCat);
+    });
     $$("#worksGrid .wcard").forEach(function (c) {
       var ok = (curCat === "*" || c.dataset.cat === curCat) &&
                (!curQ || (c.dataset.q || "").indexOf(curQ) >= 0);
@@ -272,10 +275,24 @@
       $("#worksGrid").innerHTML = '<div class="card empty-state"><p>Belum ada karya di rak. Unggah karya pertamamu lewat form di atas.</p></div>';
       return;
     }
-    $("#worksGrid").innerHTML = state.works.map(function (w) {
+    var sorted = state.works.slice().sort(function (a, b) {
+      var ca = (a.category || "").trim() || "Lainnya", cb = (b.category || "").trim() || "Lainnya";
+      return ca < cb ? -1 : ca > cb ? 1 : (a.sort || 0) - (b.sort || 0);
+    });
+    var lastCat = null;
+    $("#worksGrid").innerHTML = sorted.map(function (w) {
       var cat = (w.category || "").trim() || "Lainnya";
       var cc = hex(w.cover_color, "#e9e5db"), sc = hex(w.spine_color, "#cfc9bb");
-      return '<article class="card wcard" data-cat="' + esc(cat) + '" data-q="' +
+      var head = "";
+      if (cat !== lastCat) {
+        lastCat = cat;
+        var inCat = state.works.filter(function (x) { return ((x.category || "").trim() || "Lainnya") === cat; });
+        head = '<div class="folder-head" data-cat="' + esc(cat) + '"><b>Folder: ' + esc(cat) + ' <small>(' + inCat.length + ' karya)</small></b>' +
+          '<label>Harga folder (Rp)<input type="number" min="0" step="1000" class="fp-price" value="' + (w.price == null ? "" : w.price) + '"></label>' +
+          '<label>Diskon %<input type="number" min="0" max="99" class="fp-disc" value="' + (w.discount || 0) + '"></label>' +
+          '<button type="button" class="btn sm" data-folder-price="' + esc(cat) + '">Terapkan ke semua karya folder ini</button></div>';
+      }
+      return head + '<article class="card wcard" data-cat="' + esc(cat) + '" data-q="' +
         esc((w.title + " " + cat + " " + (w.description || "")).toLowerCase()) + '">' +
         '<div class="wbook" style="--cc:' + cc + ";--sc:" + sc + '">' +
           (w.image ? '<img src="' + esc(imgSrc(w.image)) + '" alt="' + esc(w.title) + '" loading="lazy" decoding="async">' : "") +
@@ -767,7 +784,16 @@
           .catch(function (e) { alertBox("Gagal hapus: " + e.message); });
       });
     }
-    if (b.dataset.editWork) {
+    if (b.dataset.folderPrice) {
+      var headEl = b.closest(".folder-head");
+      var fp = Math.max(0, parseInt(headEl.querySelector(".fp-price").value, 10) || 0);
+      var fd = Math.min(99, Math.max(0, parseInt(headEl.querySelector(".fp-disc").value, 10) || 0));
+      var targets = state.works.filter(function (x) { return ((x.category || "").trim() || "Lainnya") === b.dataset.folderPrice; });
+      b.disabled = true; b.textContent = "Menerapkan...";
+      Promise.all(targets.map(function (x) { return A.update("works", docId(x), { price: fp, discount: fd }); }))
+        .then(loadAppwrite).then(function () { toast("Harga folder " + b.dataset.folderPrice + " diterapkan ke " + targets.length + " karya."); })
+        .catch(function (e) { alertBox("Gagal: " + e.message); });
+    } else if (b.dataset.editWork) {
       var w = find(state.works, b.dataset.editWork);
       if (w) openEditWork(w);
     } else if (b.dataset.delWork) {
