@@ -193,6 +193,19 @@
     lastY = y;
   }, { passive: true });
   /* Handler dock utama terpasang — fallback inline di admin.html tidak perlu jalan. */
+  /* tombol buka/tutup menu kiri */
+  (function () {
+    var dock = $("#navDock"); if (!dock) return;
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "adm-menu-toggle"; btn.setAttribute("aria-label", "Buka tutup menu");
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m14 6-6 6 6 6"/></svg>';
+    dock.appendChild(btn);
+    try { if (localStorage.getItem("admMenu") === "tutup") document.body.classList.add("adm-collapsed"); } catch (e) {}
+    btn.addEventListener("click", function () {
+      var tutup = document.body.classList.toggle("adm-collapsed");
+      try { localStorage.setItem("admMenu", tutup ? "tutup" : "buka"); } catch (e) {}
+    });
+  })();
   window.__admReady = true;
 
   /* ---------- konfirmasi hapus (dialog, fallback confirm) ---------- */
