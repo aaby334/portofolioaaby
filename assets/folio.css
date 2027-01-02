@@ -870,3 +870,6 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .gp-price .pl-note{display:none}
 .gp-order{flex:none;height:34px;padding:0 14px;border:0;border-radius:99px;background:#1ebe5d;color:#fff;font:700 12.5px/1 Inter,sans-serif;cursor:pointer;box-shadow:0 8px 18px -8px rgba(30,190,93,.8)}
 .gp-order:hover{background:#17a94f}
+
+.dm-result .rc-wa{background:#1ebe5d;border-color:transparent;color:#fff;box-shadow:0 10px 24px -10px rgba(30,190,93,.8)}
+.dm-result .rc-wa:hover{background:#17a94f}

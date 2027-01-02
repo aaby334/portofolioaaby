@@ -314,6 +314,7 @@
       '<div class="rc-row"><span>Kode Unik</span><b>' + d.unique_code + '</b></div>' +
       '<div class="rc-row"><span>Status</span><b>' + (paid ? 'Lunas' : expired ? 'Kedaluwarsa' : 'Tertunda, berlaku sampai ' + jamExp) + '</b></div>' +
       '</div>' +
+      (paid ? '<button type="button" class="rc-close rc-wa" id="dmResultWa">Kirim bukti ke WhatsApp</button>' : '') +
       '<button type="button" class="rc-close" id="dmResultClose">Tutup</button>' +
       (paid || expired ? '<br><button type="button" class="rc-new" id="dmResultNew">Buat pembayaran baru</button>' : '');
     dmResult.hidden = false;
@@ -321,6 +322,17 @@
     if (paid || expired) { if (qbox) qbox.style.display = 'none'; if (list) list.style.display = 'none'; }
     else { if (qbox) qbox.style.display = ''; if (list) list.style.display = ''; }
     $('#dmResultClose').addEventListener('click', closeDonate);
+    var waBtn = $('#dmResultWa');
+    if (waBtn) waBtn.addEventListener('click', function () {
+      var num = String((window.FOLIO && window.FOLIO.wa) || '').replace(/\D/g, '');
+      if (!num) { var f = $('.wa-float'); var mm = f && f.href.match(/wa\.me\/(\d+)/); num = mm ? mm[1] : ''; }
+      var txt = 'Halo kak, pembayaran saya berhasil.\n' +
+        'Nominal: ' + fmtRp(d.amount_total) + ' (termasuk kode unik ' + d.unique_code + ')\n' +
+        'Metode: QRIS DANA\n' +
+        'Waktu: ' + dmFmtTime(new Date()) + '\n' +
+        'Detail order saya: ';
+      window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+    });
     var nb = $('#dmResultNew');
     if (nb) nb.addEventListener('click', function () {
       try { localStorage.removeItem('dmOrder'); } catch (e) {}
