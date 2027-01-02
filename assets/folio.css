@@ -1059,3 +1059,6 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
   #lanyard{--L:507px;--cw:240px;--ch:360px;top:-196px}
   .hint-id{bottom:0}
 }
+.co-cart{flex:none;width:52px;height:52px;border-radius:99px;border:1px solid var(--line);background:var(--paper);color:var(--ink);display:grid;place-items:center;transition:transform .3s var(--spring),border-color .2s,color .2s}
+.co-cart:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+.co-cart:active{transform:scale(.94)}

@@ -1394,13 +1394,13 @@
     function syncSave(b) {
       var on = shelf.indexOf(b.id) >= 0;
       fp.save.classList.toggle('saved', on);
-      fp.save.textContent = on ? 'Ada di rakmu ✓' : 'Simpan ke rak';
+      fp.save.textContent = on ? 'Ada di keranjang ✓' : 'Masukkan keranjang';
       fp.save.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
     fp.save.addEventListener('click', function () {
       if (focusIdx < 0) return;
       var it = items[focusIdx], b = it.b, ix = shelf.indexOf(b.id);
-      if (ix >= 0) { shelf.splice(ix, 1); saveShelf(); syncSave(b); toast('Dihapus dari rak'); return; }
+      if (ix >= 0) { shelf.splice(ix, 1); saveShelf(); syncSave(b); toast('Dihapus dari keranjang'); return; }
       shelf.push(b.id);
       flyToShelf(it, function () { saveShelf(); if (shelfBtn) { shelfBtn.classList.remove('shake'); void shelfBtn.offsetWidth; shelfBtn.classList.add('shake'); } });
       syncSave(b);
@@ -1790,6 +1790,7 @@
       (kecil ? '<p class="co-status">Nominal di bawah Rp10.000 cuma bisa lewat QRIS, e-wallet ada minimal transfernya.</p>' : '') +
       '<div id="coPayArea"></div>' +
       '<div class="co-foot"><div><small>Total price</small><strong>' + (coTotal() === 0 ? 'Gratis' : fmtRp(coTotal())) + '</strong></div>' +
+      '<button type="button" class="co-cart" id="coCart" aria-label="Masukkan ke keranjang" title="Masukkan ke keranjang"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 7H6"/></svg></button>' +
       '<button type="button" class="co-place" id="coPlace">Place order</button></div></div>';
     $('#coClose').addEventListener('click', coClose);
     $('#coMinus').addEventListener('click', function () { if (coState.qty > 1) { coState.qty--; coRender(); } });
@@ -1801,6 +1802,17 @@
     $('#coWa').addEventListener('input', function () { coState.wa = this.value; });
     $('#coEmail').addEventListener('input', function () { coState.email = this.value; });
     $('#coPlace').addEventListener('click', coPlace);
+    $('#coCart').addEventListener('click', function () {
+      var id = String(coState.workKey || '');
+      try {
+        var arr = JSON.parse(store('folio_shelf') || '[]'); if (!Array.isArray(arr)) arr = [];
+        if (arr.indexOf(id) >= 0) { toast('Sudah ada di keranjang'); return; }
+        arr.push(id); store('folio_shelf', JSON.stringify(arr));
+        var n = $('#shelfN'); if (n) n.textContent = arr.length;
+        var sb = $('#shelfBtn'); if (sb) { sb.classList.remove('shake'); void sb.offsetWidth; sb.classList.add('shake'); }
+        toast('Masuk keranjang ✓');
+      } catch (e) {}
+    });
   }
   function coClose() {
     if (coPoll) { clearInterval(coPoll); coPoll = null; }
