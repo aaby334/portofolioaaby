@@ -1901,7 +1901,17 @@
         $('#coCancel').addEventListener('click', function () {
           fetch('/api/qris', { method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ cancel: d.id }) }).catch(function () {});
-          coClose();
+          if (coPoll) { clearInterval(coPoll); coPoll = null; }
+          if (window.coCountTimer) { clearInterval(window.coCountTimer); window.coCountTimer = null; }
+          coModal.innerHTML = '<div class="co-card co-success" role="dialog" aria-modal="true" aria-label="Pembayaran Dibatalkan">' +
+            '<div class="co-done"><div class="co-cancel-anim" aria-hidden="true">' +
+            '<svg viewBox="0 0 52 52"><circle class="cc-ring" cx="26" cy="26" r="24" fill="none"/><path class="cc-x" fill="none" d="M17 17l18 18M35 17L17 35"/></svg></div>' +
+            '<h4>Pembayaran Dibatalkan</h4>' +
+            '<p>Transaksi ini sudah dibatalkan, tidak ada pembayaran yang masuk. Silakan buat pesanan lagi ya.</p>' +
+            '<div class="co-done-btns"><button type="button" class="co-place" id="coAgain">Kembali ke checkout</button>' +
+            '<button type="button" class="co-cancel" id="coExpClose">Tutup</button></div></div></div>';
+          $('#coAgain').addEventListener('click', coRender);
+          $('#coExpClose').addEventListener('click', coClose);
         });
         function cek() {
           fetch('/api/qris?id=' + d.id).then(function (r) { return r.json(); }).then(function (st) {
