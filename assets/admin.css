@@ -471,3 +471,65 @@ a.dstat:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--ac
 .gf-count{font:400 12px/1 Inter,sans-serif;color:var(--gf-label-sub)}
 .gf-price-row{display:flex;align-items:center;gap:8px;font-size:13px}
 .gf-edit-price{width:26px;height:26px;border-radius:50%;border:1px solid var(--gf-edge);background:rgba(255,255,255,.65);cursor:pointer;font-size:13px;line-height:1}
+
+/* ===================== PERAPIHAN PANEL ADMIN ===================== */
+.wrap{width:min(1120px,calc(100% - 40px));margin:26px auto 130px}
+.wrap h2{font:600 26px/1.15 "Inter Tight",sans-serif;letter-spacing:-.03em;margin:0}
+.sec-head{align-items:center;margin-bottom:16px}
+.card{border-radius:20px;padding:22px}
+.hero-admin{padding:20px 24px;margin-bottom:16px}
+.hero-admin h1{font:600 clamp(26px,3.4vw,36px)/1.1 "Inter Tight",sans-serif;letter-spacing:-.035em;margin:0}
+.dash{gap:12px;margin-bottom:26px}
+.dstat{padding:16px 18px;border-radius:18px}
+.add-work{margin-bottom:26px}
+.aw-head{align-items:center;margin-bottom:14px}
+.aw-cols{gap:22px}
+.fld{margin-bottom:12px}
+.fld>span{font-size:12px;letter-spacing:.02em}
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]),select,textarea{
+  min-height:44px;padding:10px 14px;border-radius:12px;font-size:14px}
+textarea{line-height:1.55}
+.shelf-bar{align-items:center;margin-bottom:14px}
+.sbar-l{gap:8px}
+.fchips{gap:6px}
+.chip{height:32px;padding:0 12px}
+.grid{gap:14px}
+.wcard{padding:12px;border-radius:18px;gap:8px}
+.winfo b{font-size:14.5px}
+.stack{gap:12px}
+.rcard,.mcard{padding:18px 20px}
+.sect summary{padding:16px 20px;font-size:16px}
+.sect-body{padding:18px 20px 8px}
+.set-form{gap:10px}
+.method-row{gap:8px;margin-bottom:8px;align-items:center}
+.method-row input{min-height:44px;padding:10px 12px;border-radius:12px;background:var(--paper);border:1px solid var(--line);color:var(--ink)}
+.dm-row{gap:8px}
+.folder-head{align-items:center;padding:14px 16px;border-radius:16px;margin-bottom:4px}
+.folder-head label{font-weight:600;color:var(--mute)}
+.folder-head input{min-height:42px;border-radius:11px;background:var(--paper);color:var(--ink)}
+.admin-folder{padding:14px}
+.pj-admin>summary{padding:12px 14px}
+.pj-edit{padding:8px 14px 10px}
+.adialog{border-radius:20px;padding:22px}
+.ed-foot{gap:8px}
+.btn{min-height:42px}
+.nd-item{height:44px;padding:0 18px}
+@media (max-width:759px){
+  .wrap{width:calc(100% - 24px);margin:14px auto 124px}
+  .wrap h2{font-size:22px}
+  .card{padding:16px;border-radius:18px}
+  .hero-admin{padding:16px}
+  .dash{gap:8px;margin-bottom:20px}
+  .dstat{padding:12px 10px;border-radius:15px}
+  .dstat b{font-size:24px}
+  .sect summary{padding:14px 16px;font-size:15px}
+  .sect-body{padding:14px 16px 6px}
+  .method-row{grid-template-columns:1fr 1fr}
+  .folder-head{gap:10px}
+  .folder-head b{width:100%}
+  .folder-head label{flex:1}
+  .folder-head input{width:100%}
+  .grid{gap:10px}
+  .rcard,.mcard{padding:16px}
+  .adialog{padding:18px}
+}
