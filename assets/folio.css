@@ -1067,3 +1067,6 @@ body.focus .wa-float{opacity:0;pointer-events:none;transform:translateY(16px)}
 .co-cart svg{width:23px;height:23px}
 .co-foot{gap:10px}
 .co-foot>div:first-child{margin-right:auto}
+.cart-del{flex:none;width:42px;height:42px;border-radius:99px;border:1px solid var(--line);background:var(--paper);color:var(--accent);display:grid;place-items:center;transition:transform .3s var(--spring),border-color .2s}
+.cart-del:hover{border-color:var(--accent);transform:translateY(-1px)}
+.cart-del:active{transform:scale(.94)}

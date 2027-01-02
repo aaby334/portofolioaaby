@@ -70,8 +70,7 @@
 
   /* ---------- Popovers: tema / rak ---------- */
   var pops = {
-    theme: { btn: $('#themeBtn'), el: $('#themeDrop') },
-    shelf: { btn: $('#shelfBtn'), el: $('#shelfDrop') }
+    theme: { btn: $('#themeBtn'), el: $('#themeDrop') }
   };
   function setPop(name, open) {
     var p = pops[name]; if (!p || !p.el) return;
@@ -1753,11 +1752,16 @@
       '<div class="co-card" role="dialog" aria-modal="true" aria-label="Checkout">' +
       '<div class="co-head"><button type="button" class="co-back" id="coClose" aria-label="Kembali">&larr;</button>' +
       '<h3>My Order</h3><span></span></div>' +
+      (coState.cartItems ? coState.cartItems.map(function (it) {
+        return '<div class="co-item"><img src="' + coEsc(it.img) + '" alt="">' +
+          '<div class="co-item-info"><b>' + coEsc(it.title) + '</b><small>' + coEsc(it.cat) + '</small>' +
+          '<strong>' + (it.unit === 0 ? 'Gratis' : fmtRp(it.unit)) + '</strong></div></div>';
+      }).join('') :
       '<div class="co-item"><img src="' + coEsc(coState.img) + '" alt="">' +
       '<div class="co-item-info"><b>' + coEsc(coState.title) + '</b><small>' + coEsc(coState.cat) + '</small>' +
       '<strong>' + (coState.unit === 0 ? 'Gratis' : fmtRp(coState.unit)) + '</strong></div>' +
       '<div class="co-qty"><button type="button" id="coMinus" aria-label="Kurangi">&minus;</button>' +
-      '<span>' + coState.qty + '</span><button type="button" id="coPlus" aria-label="Tambah">+</button></div></div>' +
+      '<span>' + coState.qty + '</span><button type="button" id="coPlus" aria-label="Tambah">+</button></div></div>') +
       '<h4 class="co-sub">Data pembeli</h4>' +
       '<div class="co-buyer">' +
       '<label><span>Nomor WhatsApp</span><input id="coWa" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" value="' + coEsc(coState.wa || '') + '"></label>' +
@@ -1780,8 +1784,8 @@
       '<button type="button" class="co-cart" id="coCart" aria-label="Masukkan ke keranjang" title="Masukkan ke keranjang"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 7H6"/></svg></button>' +
       '<button type="button" class="co-place" id="coPlace">Place order</button></div></div>';
     $('#coClose').addEventListener('click', coClose);
-    $('#coMinus').addEventListener('click', function () { if (coState.qty > 1) { coState.qty--; coRender(); } });
-    $('#coPlus').addEventListener('click', function () { if (coState.qty < 99) { coState.qty++; coRender(); } });
+    if ($('#coMinus')) $('#coMinus').addEventListener('click', function () { if (coState.qty > 1) { coState.qty--; coRender(); } });
+    if ($('#coPlus')) $('#coPlus').addEventListener('click', function () { if (coState.qty < 99) { coState.qty++; coRender(); } });
     $('#coMethodToggle').addEventListener('click', function () { coState.methodsOpen = !coState.methodsOpen; coRender(); });
     $$('.co-method', coModal).forEach(function (b) {
       b.addEventListener('click', function () { coState.method = +b.dataset.m; coState.methodsOpen = false; coRender(); });
@@ -1939,6 +1943,79 @@
         btn.disabled = false;
       });
   }
+
+  /* ---------- Keranjang Saya: tampilan sendiri ---------- */
+  function cartItems() {
+    var arr = [];
+    try { arr = JSON.parse(store('folio_shelf') || '[]'); if (!Array.isArray(arr)) arr = []; } catch (e) { arr = []; }
+    return arr.map(function (id) {
+      var card = D.querySelector('.gp-card[data-id="' + id + '"]');
+      if (!card) return null;
+      var unit = card.dataset.price !== undefined ? (parseInt(card.dataset.price, 10) || 0) : 0;
+      if (card.dataset.price === undefined) {
+        var promo = card.querySelector('.pl-promo');
+        var mm = promo && promo.textContent.match(/Rp\s?([\d.]+)/);
+        unit = mm ? parseInt(mm[1].replace(/\./g, ''), 10) : 0;
+      }
+      return { id: String(id), title: card.dataset.title || 'Karya', cat: card.dataset.cat || '', img: card.dataset.img || '', unit: unit };
+    }).filter(Boolean);
+  }
+  function cartSave(items) {
+    store('folio_shelf', JSON.stringify(items.map(function (i) { return i.id; })));
+    var n = $('#shelfN'); if (n) n.textContent = items.length;
+  }
+  var cartModal = null;
+  function cartClose() { if (cartModal) { cartModal.remove(); cartModal = null; } }
+  function cartRender() {
+    var items = cartItems();
+    var total = items.reduce(function (a, i) { return a + i.unit; }, 0);
+    cartModal.innerHTML =
+      '<div class="co-card" role="dialog" aria-modal="true" aria-label="Keranjang Saya">' +
+      '<div class="co-head"><button type="button" class="co-back" id="cartClose" aria-label="Kembali">&larr;</button>' +
+      '<h3>Keranjang Saya</h3><span></span></div>' +
+      (items.length ? items.map(function (it) {
+        return '<div class="co-item"><img src="' + coEsc(it.img) + '" alt="">' +
+          '<div class="co-item-info"><b>' + coEsc(it.title) + '</b><small>' + coEsc(it.cat) + '</small>' +
+          '<strong>' + (it.unit === 0 ? 'Gratis' : fmtRp(it.unit)) + '</strong></div>' +
+          '<button type="button" class="cart-del" data-del="' + coEsc(it.id) + '" aria-label="Hapus ' + coEsc(it.title) + ' dari keranjang">' +
+          '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg></button></div>';
+      }).join('') +
+      '<div class="co-foot"><div><small>Total price</small><strong>' + (total === 0 ? 'Gratis' : fmtRp(total)) + '</strong></div>' +
+      '<button type="button" class="co-place" id="cartOrder">Order Sekarang</button></div>'
+      : '<p class="co-status">Keranjangmu masih kosong. Buka sebuah karya lalu masukkan ke keranjang ya.</p>') +
+      '</div>';
+    $('#cartClose').addEventListener('click', cartClose);
+    $$('.cart-del', cartModal).forEach(function (b) {
+      b.addEventListener('click', function () {
+        cartSave(cartItems().filter(function (i) { return i.id !== b.dataset.del; }));
+        toast('Dihapus dari keranjang');
+        cartRender();
+      });
+    });
+    var ob = $('#cartOrder');
+    if (ob) ob.addEventListener('click', function () {
+      var its = cartItems(); if (!its.length) return;
+      var tot = its.reduce(function (a, i) { return a + i.unit; }, 0);
+      cartClose();
+      coState = { title: its.map(function (i) { return i.title; }).join(' + '), cat: 'Keranjang',
+        img: its[0].img, unit: tot, qty: 1, method: 0, wa: '', email: '',
+        workKey: its.map(function (i) { return i.id; }).join(','), cartItems: its };
+      coModal = D.createElement('div'); coModal.className = 'co-modal';
+      D.body.appendChild(coModal);
+      coModal.addEventListener('click', function (e) { if (e.target === coModal) coClose(); });
+      coRender();
+    });
+  }
+  window.openCart = function () {
+    cartClose();
+    cartModal = D.createElement('div'); cartModal.className = 'co-modal';
+    D.body.appendChild(cartModal);
+    cartModal.addEventListener('click', function (e) { if (e.target === cartModal) cartClose(); });
+    cartRender();
+  };
+  var shelfBtnEl = $('#shelfBtn');
+  if (shelfBtnEl) shelfBtnEl.addEventListener('click', function (e) { e.stopPropagation(); closePops(); window.openCart(); });
+
   window.openCheckout = function (card) {
     var unit = card.dataset.price !== undefined ? (parseInt(card.dataset.price, 10) || 0) : 0;
     if (card.dataset.price === undefined) {

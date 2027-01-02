@@ -67,10 +67,10 @@ async function sendEmail(row) {
   try {
     let link = null;
     if (row.work_key) {
-      const q = [{ method: 'equal', attribute: 'work_key', values: [row.work_key] }, { method: 'limit', values: [1] }];
+      const q = [{ method: 'equal', attribute: 'work_key', values: String(row.work_key).split(',').filter(Boolean) }, { method: 'limit', values: [1] }];
       const found = await aw('GET', `${AW}/tablesdb/${DB}/tables/work_delivery/rows?` +
         q.map((x) => 'queries[]=' + encodeURIComponent(JSON.stringify(x))).join('&'));
-      if (found.rows && found.rows[0]) link = found.rows[0].link;
+      if (found.rows && found.rows.length) link = found.rows.map(r => r.link).join('<br>');
     }
     const rp = row.amount_total === 0 ? 'Gratis' : 'Rp' + Number(row.amount_total).toLocaleString('id-ID');
     await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -162,10 +162,10 @@ async function orderStatus(req, res) {
   let delivery_link = null;
   if (status === 'paid' && row.work_key) {
     try {
-      const q = [{ method: 'equal', attribute: 'work_key', values: [row.work_key] }, { method: 'limit', values: [1] }];
+      const q = [{ method: 'equal', attribute: 'work_key', values: String(row.work_key).split(',').filter(Boolean) }, { method: 'limit', values: [1] }];
       const found = await aw('GET', `${AW}/tablesdb/${DB}/tables/work_delivery/rows?` +
         q.map((x) => 'queries[]=' + encodeURIComponent(JSON.stringify(x))).join('&'));
-      if (found.rows && found.rows[0]) delivery_link = found.rows[0].link;
+      if (found.rows && found.rows.length) delivery_link = found.rows.map(r => r.link).join('\n');
     } catch (e) { /* link opsional */ }
   }
   return res.status(200).json({ id, status, amount_total: row.amount_total, expires_at: row.expires_at, delivery_link });
